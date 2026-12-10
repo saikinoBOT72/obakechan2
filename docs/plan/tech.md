@@ -2,7 +2,7 @@
 
 ## 方針
 - 素の HTML + JS（ES modules）+ canvas 2D。ビルドなし・ライブラリなし。
-- スマホのブラウザで縦向きに遊ぶ前提。PC でも動く。
+- iPhone の Safari で「ホーム画面に追加」して全画面アプリとして遊ぶ。縦向き。PC でも動く。
 - 1ファイル 200 行まで。役目ごとに分ける。
 
 ## フォルダ（予定）
@@ -33,9 +33,14 @@ docs/                 計画と手順
 - ログが長くなったら古い分をまとめに畳む。
 - セーブデータにバージョン番号を入れ、形が変わったら変換する。
 
+## iPhone ホーム画面アプリ
+- `apple-mobile-web-app-capable` などの meta、`apple-touch-icon.png`（180px）、`manifest.webmanifest`
+- 画面のふち（ノッチ・下のバー）は `env(safe-area-inset-*)` でよける
+- 拡大・選択・長押しメニューを止める。閉じる直前（`visibilitychange`）にセーブ
+- ホーム画面から開いたアプリは、Safari の「7日使わないと消える」保存の対象外
+
 ## 公開（遊ぶ場所）
-- 候補：GitHub Pages（リポジトリが非公開だと有料プランが要る）、
-  または Claude のアーティファクトとして公開。→ `questions.md`
+- GitHub Pages（リポジトリは公開なので無料）。くわしくは `questions.md`
 
 ## content の形（P2 でくわしく決める）
 ```js
