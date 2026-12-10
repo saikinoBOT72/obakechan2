@@ -75,6 +75,7 @@ document.addEventListener('visibilitychange', () => {
   if (document.hidden) { hiddenAt = Date.now(); save(state); }
   else if (Date.now() - hiddenAt > TITLE_AFTER) { advance(state, Date.now()); refresh(); title(); }
   else hello();
+  if (!document.hidden && rd.kind === '2d' && opt('draw', 'gl') === 'gl') useRenderer('gl');   // WebGL が落ちていたら、もどったときにやりなおす
 });
 window.addEventListener('pagehide', () => save(state));
 window.addEventListener('resize', resize);

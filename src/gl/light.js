@@ -42,7 +42,6 @@ export function createLight(gl) {
   const prog = program(gl, VS, FS);
   const b = batch(gl, prog, [['a_box', 4], ['a_halo', 4], ['a_pos', 4], ['a_col', 4], ['a_gcol', 4]], 64);
   let fb = null, tl = null, tg = null, w = 0, h = 0;
-  const scale = gl.hf ? 1 : 0.5;   // 明るさ 1 より上を持てない形式なら、半分にして持つ
   const mk = () => {
     const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t);
     if (gl.hf) gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA16F, w, h, 0, gl.RGBA, gl.HALF_FLOAT, null);
@@ -52,7 +51,7 @@ export function createLight(gl) {
     return t;
   };
   return {
-    scale,
+    get scale() { return gl.hf ? 1 : 0.5; },   // 明るさ 1 より上を持てない形式なら、半分にして持つ
     get light() { return tl; }, get glow() { return tg; }, get size() { return [w, h]; },
     resize(pw, ph) {
       if (fb) { gl.deleteFramebuffer(fb); gl.deleteTexture(tl); gl.deleteTexture(tg); }
@@ -62,7 +61,9 @@ export function createLight(gl) {
       gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tl, 0);
       gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT1, gl.TEXTURE_2D, tg, 0);
       gl.drawBuffers([gl.COLOR_ATTACHMENT0, gl.COLOR_ATTACHMENT1]);
+      const ok = gl.checkFramebufferStatus(gl.FRAMEBUFFER) === gl.FRAMEBUFFER_COMPLETE;
       gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+      if (!ok && gl.hf) { gl.hf = false; this.resize(pw, ph); }   // 小数の形式に描けない端末は、ふつうの形式でやりなおす
     },
     // 光を1つ足す。q：{ x, y（光の元の画面位置）, X, H（地面の上の高さ）, k（光の元の足もとの遠近）, R（光だまりの半径）,
     //   col（光の色×強さ）, halo（にじみの半径 px）, ha（にじみの強さ）, gcol（にじみの色）, shadow }
@@ -83,7 +84,7 @@ export function createLight(gl) {
     },
     // ambient：まわりの明るさ [r,g,b]。occ：おばけちゃんの玉 [X, 奥行き, 高さ, 半径]
     draw(L, cam, ambient, occ) {
-      gl.bindFramebuffer(gl.FRAMEBUFFER, fb); gl.viewport(0, 0, w, h);
+      const scale = gl.hf ? 1 : 0.5; gl.bindFramebuffer(gl.FRAMEBUFFER, fb); gl.viewport(0, 0, w, h);
       gl.clearBufferfv(gl.COLOR, 0, [ambient[0] * scale, ambient[1] * scale, ambient[2] * scale, 1]);
       gl.clearBufferfv(gl.COLOR, 1, [0, 0, 0, 0]);
       gl.blendFunc(gl.ONE, gl.ONE);
