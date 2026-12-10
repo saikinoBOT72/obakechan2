@@ -1,7 +1,8 @@
 // 起動とループ：読みこみ → 時間を進める → 毎フレーム描く。タッチとボタンをおせわにつなぐ。
 import { newState, advance, act, isSad } from './core/state.js';
 import { load, save, wipe } from './core/store.js';
-import { createScene, updateScene, drawScene, hitScene, react, showEmote, pan, dirtPos, callTo, lookAtObake } from './render/scene.js';
+import { createScene, updateScene, hitScene, react, showEmote, pan, dirtPos, callTo, lookAtObake } from './render/scene.js';
+import { pickRenderer } from './render/pick.js';
 import { helloEmote } from './render/reactions.js';
 import { createHud } from './ui/hud.js';
 import { createActions } from './ui/actions.js';
@@ -10,25 +11,36 @@ import { showTitle } from './ui/title.js';
 import { createTips } from './ui/tips.js';
 import { openMenu } from './ui/menu.js';
 import { unlock, sfx } from './ui/sound.js';
+import { opt, setOpt } from './ui/options.js';
+import { createPerf } from './ui/perf.js';
 import { registerSW } from './core/update.js';
 
-const cv = document.getElementById('cv'), g = cv.getContext('2d');
-let W = 0, H = 0;
+const $ = (id) => document.getElementById(id), stage = $('stage');
+let W = 0, H = 0, rd = null;
 function resize() {
-  const r = cv.getBoundingClientRect(), d = window.devicePixelRatio || 1;
+  const r = stage.getBoundingClientRect();
   W = r.width; H = r.height;
-  cv.width = Math.round(W * d); cv.height = Math.round(H * d);
-  g.setTransform(d, 0, 0, d, 0, 0);
+  rd.resize(W, H, Math.min(2, window.devicePixelRatio || 1));   // 描く細かさは画面の2倍まで
 }
+// 描き方をえらぶ（せっていの「えがきかた」）。WebGL が失われたら 2D にきりかえる
+function useRenderer(mode) { rd = pickRenderer(mode, $('cv'), $('gl'), () => useRenderer('light')); if (W) resize(); }
+useRenderer(opt('draw', 'gl'));
 
 const state = load() || newState(Date.now());
 const sc = createScene();
-const $ = (id) => document.getElementById(id), titleEl = $('title'), menuEl = $('menu');
-const hud = createHud($('hud'), () => { sfx('tap'); openMenu(menuEl, { onTitle: title, onReset: () => { wipe(); location.reload(); } }); });
+const titleEl = $('title'), menuEl = $('menu'), perf = createPerf();
+if (perf) window.__obake = { state, sc, rd: () => rd };   // ?perf のときだけ、調べる用に見せる
+const hud = createHud($('hud'), () => {
+  sfx('tap');
+  openMenu(menuEl, { onTitle: title, onReset: () => { wipe(); location.reload(); }, draw: rd.kind, onDraw: (m) => { setOpt('draw', m); useRenderer(m); return rd.kind; } });
+});
 const tips = createTips($('tip'));
 const bar = createActions(document.getElementById('actions'), (a) => doAct(a));
 
-function refresh() { hud.update(state, Date.now()); bar.update(state); }
+function refresh() {
+  const t = performance.now(); hud.update(state, Date.now()); bar.update(state);
+  if (perf) perf.hud(performance.now() - t);
+}
 
 function doAct(a, arg) {
   // きれいにする場所は、消える前に覚えておく
@@ -47,7 +59,7 @@ function hello() {
   save(state); refresh();
 }
 
-bindPointer(cv, (dx) => { pan(sc, dx, W, H); tips.did('pan'); }, (x, y) => {
+bindPointer(stage, (dx) => { pan(sc, dx, W, H); tips.did('pan'); }, (x, y) => {
   const h = hitScene(sc, state, x, y, W, H);
   if (h === 'marker') { lookAtObake(sc); sfx('tap'); }
   else if (h && h.dirt != null) doAct('clean', h.dirt);
@@ -76,8 +88,11 @@ function loop(t) {
     if (titleEl.hidden && menuEl.hidden) tips.tick(state, 1);
   }
   if (!titleEl.hidden) { requestAnimationFrame(loop); return; }   // タイトルの間は、タイトルの背景だけ動かす
+  const a = performance.now();
   updateScene(sc, dt, state, W, H, Date.now());
-  drawScene(g, W, H, state, sc, Date.now());
+  const b = performance.now();
+  rd.draw(state, sc, Date.now(), !!perf);
+  if (perf) perf.frame(rd, b - a, performance.now() - b, dt);
   requestAnimationFrame(loop);
 }
 

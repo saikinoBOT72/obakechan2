@@ -11,6 +11,7 @@
 | `plan/tech.md` | 技術・フォルダ構成・セーブ |
 | `plan/questions.md` | まだ決まっていないこと |
 | `plan/polish.md` | P2 前の仕上げ：分析と改善の記録 |
+| `plan/render_gl.md` | 描画の WebGL 化：分け方・決まりごと・前後の重さ |
 | `content/adding.md` | Claude が中身（食べ物など）を足す手順とネタバレ防止 |
 
 ## コード
@@ -24,7 +25,9 @@
 | `src/core/store.js` | セーブ／読みこみ（localStorage） |
 | `src/render/obake_body.js` | おばけちゃんの素体（止め絵・表情は目だけ：normal/happy/sleep/squeeze） |
 | `src/render/style.js` | 色・塗り方の道具（solid など） |
-| `src/render/scene.js` | 場面の組み立て・動き・カメラ・タッチ判定 |
+| `src/render/scene.js` | 場面の動き・カメラ・タッチ判定・おばけちゃんの見た目の値（描き方は持たない） |
+| `src/render/draw2d.js` `pick.js` | 2D の描き手（かるい・予備）／描き手えらび（WebGL か 2D か） |
+| `src/gl/*.js` | WebGL の描き手（くわしくは `plan/render_gl.md`） |
 | `src/render/view.js` | 遠近法の座標（ワールド ↔ 画面）・カメラ |
 | `src/render/sky.js` | 空・雲・星と月・夕方/夜の色 |
 | `src/render/behavior.js` | おばけちゃんの気ままな動き・まばたき |
@@ -40,5 +43,6 @@
 | `src/core/update.js` `sw.js` | アップデート確認・オフライン保存 |
 | `src/ui/title.js` `title_bg.js` | タイトル画面／その背景（原っぱ・題字） |
 | `src/ui/menu.js` `tips.js` `sound.js` | せってい／はじめてのヒント／効果音（WebAudio で合成） |
+| `src/ui/options.js` `perf.js` | 設定の保存（音・えがきかた）／`?perf` の重さ表示 |
 | `tests/core.test.js` | しくみのテスト（`npm test`） |
 | `tools/make_icons.cjs` | アイコン画像を作る（`node tools/make_icons.cjs`） |

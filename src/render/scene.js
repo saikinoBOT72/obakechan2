@@ -1,17 +1,11 @@
-// 場面：空・原っぱ・おちば・生きもの・おばけちゃん・演出・ふきだし・目印。カメラと反応の状態もここで持つ。
-// 座標は view.js（遠近法）。気ままな動きは behavior.js、生きものは ambient.js。
-import { drawObake } from './obake_body.js';
-import { drawSky, drawNightLights, tint, glow } from './sky.js';
-import { drawLand } from './world.js';
-import { drawEmote } from './bubble.js';
-import { drawOnigiri, drawBall, drawLeaf } from './props.js';
-import { createFx, emit, updateFx, drawFx } from './effects.js';
-import { createAmbient, updateAmbient, nearButterfly, drawBugs, drawShootingStar } from './ambient.js';
+// 場面の「動き」：カメラ・おばけちゃんの位置と気分・反応・演出・タッチ判定。絵は描かない。
+// 描き方は draw2d.js（2D）と src/gl/（WebGL）。座標は view.js（遠近法）。気ままな動きは behavior.js、生きものは ambient.js。
+import { createFx, emit, updateFx } from './effects.js';
+import { createAmbient, updateAmbient, nearButterfly } from './ambient.js';
 import { createMind, updateMind, isBlinking, goTo } from './behavior.js';
-import { drawMarkers, markerPos } from './markers.js';
+import { markerPos } from './markers.js';
 import { REACT } from './reactions.js';
 import { layout, project, unproject, clampCam } from './view.js';
-import { ell } from './style.js';
 import { isSad } from '../core/state.js';
 import { skyOf } from '../core/time.js';
 
@@ -67,7 +61,7 @@ export function updateScene(sc, dt, state, W, H, now) {
   if (isSad(state) && (sc.tear -= dt) <= 0) { sc.tear = 3.5; emit(sc.fx, 'drop', p.x + sc.face * 7 * s, p.y - 3 * s, { vx: sc.face * 10, vy: -10, life: 1, size: 0.45 }); }
 }
 
-function pose(sc, state, s) {
+export function pose(sc, state, s) {
   const k = sc.anim ? sc.at / sc.dur : 0, m = sc.m;
   let lift = Math.sin(sc.t * 2.2) * 1.2 * s + 1.5 * s, sx = 1, sy = 1, dx = 0, rot = 0, expr = 'normal';
   if (state.sleeping) return { lift: Math.sin(sc.t * 1.2) * 0.4 * s - 1.5 * s, sx: 1.05, sy: 0.95, dx, rot, expr: 'sleep', k };
@@ -91,47 +85,28 @@ function pose(sc, state, s) {
 }
 
 // おちば：新しく出たものは上からひらひら落ちてくる
-function leaves(sc, state, W, H) {
-  return state.dirt.map((d) => {
+// （1フレームに1回よぶ。q.feet：足もとの高さ。おばけちゃんより奥か手前かに使う）
+export function leaves(sc, state, W, H) {
+  const out = state.dirt.map((d) => {
     if (!sc.seen.has(d)) { sc.seen.add(d); if (sc.ready) sc.falls.set(d, sc.t); }
     const q = dirtPos(d, W, H, sc), f = sc.falls.get(d), a = f == null ? 1 : Math.min(1, (sc.t - f) / 2.2);
     return { ...q, rot: (d.x * 37 + d.y * 11) % 6.28 + (1 - a) * Math.sin(sc.t * 5) * 1.2,
-      y: q.y - (1 - a) * 60 * q.s, x: q.x + (1 - a) * Math.sin(sc.t * 3) * 6 * q.s };
+      y: q.y - (1 - a) * 60 * q.s, x: q.x + (1 - a) * Math.sin(sc.t * 3) * 6 * q.s, feet: q.y };
   });
+  sc.ready = true;
+  return out;
 }
 
-function drawObakeAt(g, sc, state, p) {
-  const s = p.s, { lift, sx, sy, dx, rot, expr, k } = pose(sc, state, s), ox = p.x + dx;
-  g.fillStyle = 'rgba(43,34,53,0.15)'; ell(g, p.x, p.feet + s * 1.5, 10 * s * Math.max(0.5, 1 - lift / (30 * s)), 2 * s); g.fill();
-  g.save(); g.translate(ox, p.y - lift + 13.6 * s); g.rotate(rot); g.scale(sx, sy);
-  drawObake(g, 0, -13.6 * s, s, sc.face, expr, { t: sc.t, sway: 1 + 2 * Math.min(1, sc.m.vx / 1.5) }); g.restore();
-  if (sc.anim === 'eat') drawOnigiri(g, ox + sc.face * 13 * s, p.y - lift + 2 * s, s * 0.55 * (1 - k * 0.85));
-  if (sc.anim === 'play') drawBall(g, ox + sc.face * 21 * s, p.feet - 4 * s - Math.abs(Math.sin(k * Math.PI * 3 + 1)) * 14 * s, s * 0.6, k * 12);
-  return { ox, top: p.y - lift - 13 * s };
-}
-
-export function drawScene(g, W, H, state, sc, now) {
-  const L = layout(W, H), p = obakePos(sc, W, H), sky = skyOf(now);
-  const proj = (x, d) => project(L, sc.cam, x, d);
-  drawSky(g, L, sc.cam, sky, sc.t);
-  drawLand(g, L, sc.cam, sc.t);
-  const lv = leaves(sc, state, W, H), night = sky === 'night'; sc.ready = true;
-  lv.filter((q) => night || q.y < p.feet).forEach((q) => drawLeaf(g, q.x, q.y, q.s, q.rot));
-  drawBugs(g, sc.amb, proj, L.s, sc.t, sc.y, false, W);
-  let o;
-  if (night) {   // 夜：まわりを暗くしてから、おばけちゃんは自分で光っているように明るく描く
-    tint(g, W, H, sky); drawNightLights(g, L, sc.cam, sc.t); drawShootingStar(g, sc.amb, W, L.hz);
-    glow(g, p.x, p.y - 2 * p.s, 26 * p.s);
-    o = drawObakeAt(g, sc, state, p);
-  } else {
-    o = drawObakeAt(g, sc, state, p);
-    lv.filter((q) => q.y >= p.feet).forEach((q) => drawLeaf(g, q.x, q.y, q.s, q.rot));
-    tint(g, W, H, sky);
-  }
-  drawBugs(g, sc.amb, proj, L.s, sc.t, sc.y, true, W);
-  drawFx(g, sc.fx, L.ui);
-  if (sc.emote && o.ox > 0 && o.ox < W) drawEmote(g, sc.emote.name, o.ox, o.top, L.ui, sc.t - sc.emote.from, W);
-  drawMarkers(g, L, sc, p);
+// おばけちゃんの描き方の材料：影・体（ox, 足もとの支点 py, 回転・伸び縮み）・持ち物。2D と WebGL で共通
+export function obakeLook(sc, state, p) {
+  const s = p.s, q = pose(sc, state, s), ox = p.x + q.dx, py = p.y - q.lift + 13.6 * s, props = [];
+  if (sc.anim === 'eat') props.push({ kind: 'onigiri', x: ox + sc.face * 13 * s, y: p.y - q.lift + 2 * s, s: s * 0.55 * (1 - q.k * 0.85), rot: 0 });
+  if (sc.anim === 'play') props.push({ kind: 'ball', x: ox + sc.face * 21 * s, y: p.feet - 4 * s - Math.abs(Math.sin(q.k * Math.PI * 3 + 1)) * 14 * s, s: s * 0.6, rot: q.k * 12 });
+  return {
+    shadow: { x: p.x, y: p.feet + s * 1.5, rx: 10 * s * Math.max(0.5, 1 - q.lift / (30 * s)), ry: 2 * s },
+    ox, py, rot: q.rot, sx: q.sx, sy: q.sy, s, face: sc.face, expr: q.expr,
+    anim: { t: sc.t, sway: 1 + 2 * Math.min(1, sc.m.vx / 1.5) }, props, top: p.y - q.lift - 13 * s,
+  };
 }
 
 // タッチした所：'marker'（画面外の目印）/ {dirt: 番号} / 'obake' / {ground: {x, d}} / null（空）

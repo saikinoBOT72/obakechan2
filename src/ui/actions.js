@@ -11,8 +11,11 @@ export function createActions(el, onAct) {
     if (b) onAct(b.dataset.a);
   });
   const sleep = el.querySelector('[data-a="sleep"]'), awakeOnly = [...el.querySelectorAll('[data-a="feed"], [data-a="play"]')];
+  let was = null;
   return {
     update(state) {
+      if (was === state.sleeping) return;   // 変わったときだけ
+      was = state.sleeping;
       paintIcon(sleep.querySelector('.ic'), state.sleeping ? 'sun' : 'moon');
       sleep.querySelector('.n').textContent = state.sleeping ? 'おこす' : 'ねる';
       awakeOnly.forEach((b) => b.classList.toggle('dim', state.sleeping));   // 寝ている間はできない（押すと すやすや）

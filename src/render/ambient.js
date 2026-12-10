@@ -3,13 +3,20 @@
 // 描くときは proj(x, y) → { x, y, k }（画面の位置と遠近の大きさ）を使う。
 import { C, ell } from './style.js';
 
-const WING = ['#ffd1dc', '#fff3a0', '#cfe8ff', '#e2d4ff'];
+export const WING = ['#ffd1dc', '#fff3a0', '#cfe8ff', '#e2d4ff'];
+export const flap = (b, t) => 0.5 + 0.5 * Math.abs(Math.sin(t * 11 + b.ph));          // はばたき（0.5〜1）
+export const fireGlow = (b, t) => 0.35 + 0.65 * Math.max(0, Math.sin(t * 1.7 + b.ph));  // ほたるの光り方（0.35〜1）
+// 画面での位置と大きさ。proj(x, d) → { x, y, k }
+export function bugScreen(b, proj, s, t) {
+  const p = proj(b.x, b.y), k = p.k * s;
+  return { x: p.x, y: p.y - (b.h + Math.sin(t * 2.3 + b.ph) * 1.5) * k, k, gy: p.y };
+}
 
 export function createAmbient() { return { bugs: [], shoot: null, shootWait: 15 + Math.random() * 30 }; }
 
 function spawn(kind, i) {
   return { kind, x: Math.random(), y: Math.random(), h: 6 + Math.random() * 8, ang: Math.random() * 6.28,
-    ph: Math.random() * 6.28, col: WING[i % WING.length], life: 0 };
+    ph: Math.random() * 6.28, ci: i % WING.length, col: WING[i % WING.length], life: 0 };
 }
 
 export function updateAmbient(a, dt, sky, t) {
@@ -39,8 +46,7 @@ export function nearButterfly(a, x) {
   return best;
 }
 
-function butterfly(g, b, x, y, s, t) {
-  const f = 0.5 + 0.5 * Math.abs(Math.sin(t * 11 + b.ph));   // はばたき
+export function drawButterfly(g, b, x, y, s, f) {
   g.save(); g.translate(x, y); g.scale(s, s);
   g.lineWidth = 0.35; g.strokeStyle = C.LINE; g.fillStyle = b.col;
   ell(g, -1.3 * f, -0.6, 1.4 * f, 1.2); g.fill(); g.stroke();
@@ -52,7 +58,7 @@ function butterfly(g, b, x, y, s, t) {
 }
 
 function firefly(g, b, x, y, s, t) {
-  const glow = 0.35 + 0.65 * Math.max(0, Math.sin(t * 1.7 + b.ph));
+  const glow = fireGlow(b, t);
   const r = 7 * s, gr = g.createRadialGradient(x, y, 0, x, y, r);
   gr.addColorStop(0, `rgba(240,255,150,${0.7 * glow})`); gr.addColorStop(1, 'rgba(240,255,150,0)');
   g.fillStyle = gr; g.fillRect(x - r, y - r, r * 2, r * 2);
@@ -64,12 +70,11 @@ export function drawBugs(g, a, proj, s, t, depth, front, W) {
   const prev = g.globalCompositeOperation;
   for (const b of a.bugs) {
     if ((b.y >= depth) !== front) continue;
-    const p = proj(b.x, b.y), k = p.k * s;
-    if (p.x < -20 || p.x > W + 20) continue;
+    const q = bugScreen(b, proj, s, t);
+    if (q.x < -20 || q.x > W + 20) continue;
     g.globalAlpha = Math.min(1, b.life);
-    const y = p.y - (b.h + Math.sin(t * 2.3 + b.ph) * 1.5) * k;
-    if (b.kind === 'bf') butterfly(g, b, p.x, y, k * 1.7, t);
-    else { g.globalCompositeOperation = 'lighter'; firefly(g, b, p.x, y, k, t); g.globalCompositeOperation = prev; }
+    if (b.kind === 'bf') drawButterfly(g, b, q.x, q.y, q.k * 1.7, flap(b, t));
+    else { g.globalCompositeOperation = 'lighter'; firefly(g, b, q.x, q.y, q.k, t); g.globalCompositeOperation = prev; }
   }
   g.globalAlpha = 1;
 }

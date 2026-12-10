@@ -1,15 +1,11 @@
 // 効果音：音のファイルは使わず WebAudio でその場で作る。やさしく小さめに。
 // iPhone は指でさわったときにしか音を出せないので、タッチのたびに unlock() でめざめさせる。
-const KEY = 'obakechan2.opt';
-let ctx = null, master = null, on = readOn();
+import { opt, setOpt } from './options.js';
 
-function readOn() { try { return (JSON.parse(localStorage.getItem(KEY)) || {}).sound !== false; } catch (e) { return true; } }
+let ctx = null, master = null, on = opt('sound', true) !== false;
+
 export function soundOn() { return on; }
-export function setSound(v) {
-  on = v;
-  try { localStorage.setItem(KEY, JSON.stringify({ sound: v })); } catch (e) { /* 保存できなくても鳴らし分けはできる */ }
-  if (v) unlock();
-}
+export function setSound(v) { on = v; setOpt('sound', v); if (v) unlock(); }
 
 export function unlock() {
   if (!on) return;

@@ -12,16 +12,16 @@ export function createHud(el, onMenu) {
   el.querySelectorAll('.st').forEach((st, i) => st.prepend(iconEl(ITEMS[i][2], 20)));
   const gear = el.querySelector('.gear'); gear.append(iconEl('gear', 22)); gear.onclick = onMenu;
   const day = el.querySelector('.day'), tag = el.querySelector('.tag');
-  const fills = [...el.querySelectorAll('.fill')];
+  const fills = [...el.querySelectorAll('.fill')], last = {};
+  // 前とちがうときだけ書きかえる（いらない書きかえで画面を描きなおさせない）
+  const set = (key, v, fn) => { if (last[key] !== v) { last[key] = v; fn(v); } };
   return {
     update(state, now) {
-      day.textContent = `${dayCount(state, now)}日目`;
-      const t = state.sleeping ? 'すやすや' : isSad(state) ? 'しょんぼり' : 'げんき';
-      tag.textContent = t; tag.dataset.t = t;
+      set('day', `${dayCount(state, now)}日目`, (v) => { day.textContent = v; });
+      set('tag', state.sleeping ? 'すやすや' : isSad(state) ? 'しょんぼり' : 'げんき', (v) => { tag.textContent = v; tag.dataset.t = v; });
       fills.forEach((f) => {
-        const v = state.stats[f.dataset.k];
-        f.style.width = `${v}%`;
-        f.className = `fill${v < 20 ? ' low' : v < 50 ? ' mid' : ''}`;
+        const v = Math.round(state.stats[f.dataset.k] * 2) / 2;   // 0.5 きざみ
+        set(f.dataset.k, v, () => { f.style.width = `${v}%`; f.className = `fill${v < 20 ? ' low' : v < 50 ? ' mid' : ''}`; });
       });
     },
   };

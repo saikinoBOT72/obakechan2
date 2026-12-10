@@ -27,20 +27,26 @@ function text(g, ch, size, fill) {
   g.lineWidth = size * 0.16; g.strokeStyle = C.LINE; g.strokeText(ch, 0, 0); g.fillStyle = fill; g.fillText(ch, 0, 0);
 }
 
+// 1つの形を (0,0) に描く。r：大きさ
+export function fxShape(g, type, r) {
+  g.lineWidth = Math.max(1.5, r * 0.45); g.strokeStyle = C.LINE; g.lineJoin = 'round';
+  if (type === 'heart' || type === 'note' || type === 'sparkle') drawIcon(g, type, 0, 0, r * 5);
+  else if (type === 'zzz') text(g, 'Z', r * 5, '#ffffff');
+  else if (type === 'crumb') { ell(g, 0, 0, r * 0.9, r * 0.9); g.fillStyle = '#ffffff'; g.lineWidth = r * 0.3; g.fill(); g.stroke(); }
+  else if (type === 'drop') {
+    g.beginPath(); g.moveTo(0, -r * 1.6); g.quadraticCurveTo(r * 1.1, 0, 0, r * 0.9); g.quadraticCurveTo(-r * 1.1, 0, 0, -r * 1.6);
+    g.fillStyle = '#9ad6ff'; g.lineWidth = r * 0.35; g.fill(); g.stroke();
+  }
+}
+// 1つ分の見え方：透明度と回転（キラキラだけ回る）
+export const fxLook = (p) => { const k = p.age / p.life; return { a: Math.max(0, 1 - k * k), rot: p.type === 'sparkle' ? p.rot + k * 2 : 0 }; };
+
 // s：おばけちゃんの大きさ（演出の大きさをそろえる）
 export function drawFx(g, fx, s) {
   for (const p of fx) {
-    const k = p.age / p.life, r = s * p.size;
-    g.save(); g.translate(p.x, p.y); g.globalAlpha = Math.max(0, 1 - k * k);
-    g.lineWidth = Math.max(1.5, r * 0.45); g.strokeStyle = C.LINE; g.lineJoin = 'round';
-    if (p.type === 'heart' || p.type === 'note') drawIcon(g, p.type, 0, 0, r * 5);
-    else if (p.type === 'sparkle') { g.rotate(p.rot + k * 2); drawIcon(g, 'sparkle', 0, 0, r * 5); }
-    else if (p.type === 'zzz') text(g, 'Z', r * 5, '#ffffff');
-    else if (p.type === 'crumb') { ell(g, 0, 0, r * 0.9, r * 0.9); g.fillStyle = '#ffffff'; g.lineWidth = r * 0.3; g.fill(); g.stroke(); }
-    else if (p.type === 'drop') {
-      g.beginPath(); g.moveTo(0, -r * 1.6); g.quadraticCurveTo(r * 1.1, 0, 0, r * 0.9); g.quadraticCurveTo(-r * 1.1, 0, 0, -r * 1.6);
-      g.fillStyle = '#9ad6ff'; g.lineWidth = r * 0.35; g.fill(); g.stroke();
-    }
+    const v = fxLook(p);
+    g.save(); g.translate(p.x, p.y); g.globalAlpha = v.a; g.rotate(v.rot);
+    fxShape(g, p.type, s * p.size);
     g.restore();
   }
 }
