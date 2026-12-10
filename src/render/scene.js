@@ -12,21 +12,24 @@ import { skyOf } from '../core/time.js';
 
 const TINT = { evening: 'rgba(255,140,80,0.08)', night: 'rgba(18,20,60,0.38)' };
 
+// s：絵の大きさ（遠くから見ているので小さめ）。ui：ふきだし・演出の大きさ（小さくなりすぎない）
 export function layout(W, H) {
-  const s = Math.max(2.2, Math.min(W / 92, H / 72)), hz = Math.round(H * 0.46);
-  return { s, hz, groundTop: hz + 6 * s, baseY: Math.round(H * 0.74), worldW: Math.max(W * 3, 900) };
+  const s = Math.max(1.6, Math.min(W / 215, H / 170)), hz = Math.round(H * 0.3);
+  return { s, ui: Math.max(3, s * 1.4), hz, groundTop: hz + 4 * s, worldW: Math.max(W * 3, 1100) };
 }
+// 奥行き d（0 奥〜1 手前）の地面の高さと、遠近での大きさ
+function ground(L, H, d) { return { y: L.groundTop + 16 * L.s + d * (H - L.groundTop - 26 * L.s), k: 0.85 + 0.3 * d }; }
 export function obakePos(sc, W, H) {
-  const L = layout(W, H);
-  return { x: sc.x * L.worldW - sc.cam, y: L.baseY - 14 * L.s, s: L.s };
+  const L = layout(W, H), gd = ground(L, H, sc.y), s = L.s * gd.k;
+  return { x: sc.x * L.worldW - sc.cam, y: gd.y - 14 * s, feet: gd.y, s };
 }
 export function dirtPos(d, W, H, sc) {
-  const L = layout(W, H);
-  return { x: d.x * L.worldW - sc.cam, y: L.groundTop + 6 * L.s + d.y * (H - L.groundTop - 10 * L.s) };
+  const L = layout(W, H), gd = ground(L, H, d.y);
+  return { x: d.x * L.worldW - sc.cam, y: gd.y, s: L.s * gd.k };
 }
 
 export function createScene() {
-  return { t: 0, x: 0.5, tx: 0.5, face: 1, wander: 2, cam: null, hold: 0, anim: null, at: 0, dur: 0, ex: null, emote: null, fx: createFx(), zzz: 0, tear: 0 };
+  return { t: 0, x: 0.5, tx: 0.5, y: 0.5, ty: 0.5, face: 1, wander: 2, cam: null, hold: 0, anim: null, at: 0, dur: 0, ex: null, emote: null, fx: createFx(), zzz: 0, tear: 0 };
 }
 export function showEmote(sc, name, sec = 2.2) { if (name) sc.emote = { name, from: sc.t, until: sc.t + sec }; }
 export function pan(sc, dx, W, H) { sc.cam = clampCam(sc.cam - dx, W, H); sc.hold = sc.t + 4; }   // 指でずらす（4秒はカメラが追わない）
@@ -61,9 +64,13 @@ export function updateScene(sc, dt, state, W, H) {
   }
   if (sc.anim === 'eat' && Math.random() < dt * 5) emit(sc.fx, 'crumb', p.x + sc.face * 11 * s, p.y, { vy: -20, size: 0.5 });
   if (!sc.anim) {
-    if ((sc.wander -= dt) <= 0) { sc.wander = 4 + Math.random() * 6; sc.tx = Math.max(0.08, Math.min(0.92, sc.x + (Math.random() - 0.5) * 0.5)); }
-    const d = sc.tx - sc.x;
-    if (Math.abs(d) > 0.002) { sc.x += Math.sign(d) * Math.min(Math.abs(d), 0.022 * dt); sc.face = Math.sign(d); }
+    if ((sc.wander -= dt) <= 0) {
+      sc.wander = 4 + Math.random() * 6;
+      sc.tx = Math.max(0.05, Math.min(0.95, sc.x + (Math.random() - 0.5) * 0.4)); sc.ty = Math.random();
+    }
+    const d = sc.tx - sc.x, e = sc.ty - sc.y;
+    if (Math.abs(d) > 0.002) { sc.x += Math.sign(d) * Math.min(Math.abs(d), 0.018 * dt); sc.face = Math.sign(d); }
+    if (Math.abs(e) > 0.005) sc.y += Math.sign(e) * Math.min(Math.abs(e), 0.07 * dt);
   }
   if (isSad(state) && (sc.tear -= dt) <= 0) { sc.tear = 3.5; emit(sc.fx, 'drop', p.x + sc.face * 7 * s, p.y - 3 * s, { vx: sc.face * 10, vy: -10, life: 1, size: 0.6 }); }
 }
@@ -82,30 +89,29 @@ function pose(sc, state, s) {
 }
 
 export function drawScene(g, W, H, state, sc, now) {
-  const L = layout(W, H), { s } = L, p = obakePos(sc, W, H), sky = skyOf(now);
+  const L = layout(W, H), p = obakePos(sc, W, H), s = p.s, sky = skyOf(now);
   drawWorld(g, W, H, L, sc.cam, sky, sc.t);
-  const leaves = state.dirt.map((d, i) => ({ ...dirtPos(d, W, H, sc), rot: (d.x * 37 + d.y * 11) % 6.28, i }));
-  const back = leaves.filter((q) => q.y < L.baseY), front = leaves.filter((q) => q.y >= L.baseY);
-  back.forEach((q) => drawLeaf(g, q.x, q.y, s * 0.9, q.rot));
+  const leaves = state.dirt.map((d) => ({ ...dirtPos(d, W, H, sc), rot: (d.x * 37 + d.y * 11) % 6.28 }));
+  const back = leaves.filter((q) => q.y < p.feet), front = leaves.filter((q) => q.y >= p.feet);
+  back.forEach((q) => drawLeaf(g, q.x, q.y, q.s, q.rot));
   const { lift, sx, sy, dx, expr, k } = pose(sc, state, s), ox = p.x + dx;
-  g.fillStyle = 'rgba(43,34,53,0.15)'; ell(g, p.x, L.baseY + s * 1.5, 10 * s * Math.max(0.5, 1 - lift / (30 * s)), 2 * s); g.fill();
+  g.fillStyle = 'rgba(43,34,53,0.15)'; ell(g, p.x, p.feet + s * 1.5, 10 * s * Math.max(0.5, 1 - lift / (30 * s)), 2 * s); g.fill();
   g.save(); g.translate(ox, p.y - lift + 13.6 * s); g.scale(sx, sy);
   drawObake(g, 0, -13.6 * s, s, sc.face, expr); g.restore();
   if (sc.anim === 'eat') drawOnigiri(g, ox + sc.face * 13 * s, p.y - lift + 2 * s, s * 0.55 * (1 - k * 0.85));
-  if (sc.anim === 'play') drawBall(g, ox + sc.face * 21 * s, L.baseY - 4 * s - Math.abs(Math.sin(k * Math.PI * 3 + 1)) * 14 * s, s * 0.6, k * 12);
-  front.forEach((q) => drawLeaf(g, q.x, q.y, s * 0.9, q.rot));
+  if (sc.anim === 'play') drawBall(g, ox + sc.face * 21 * s, p.feet - 4 * s - Math.abs(Math.sin(k * Math.PI * 3 + 1)) * 14 * s, s * 0.6, k * 12);
+  front.forEach((q) => drawLeaf(g, q.x, q.y, q.s, q.rot));
   if (TINT[sky]) { g.fillStyle = TINT[sky]; g.fillRect(0, 0, W, H); }
-  drawFx(g, sc.fx, s);
-  if (sc.emote && ox > 0 && ox < W) drawEmote(g, sc.emote.name, ox, p.y - lift - 13 * s, s, sc.t - sc.emote.from, W);
+  drawFx(g, sc.fx, L.ui);
+  if (sc.emote && ox > 0 && ox < W) drawEmote(g, sc.emote.name, ox, p.y - lift - 13 * s, L.ui, sc.t - sc.emote.from, W);
 }
 
 // タッチした所：{dirt: 番号} / 'obake' / null
 export function hitScene(sc, state, x, y, W, H) {
-  const { s } = layout(W, H);
   for (let i = state.dirt.length - 1; i >= 0; i--) {
     const q = dirtPos(state.dirt[i], W, H, sc);
-    if (Math.hypot(x - q.x, y - q.y) < Math.max(22, 6 * s)) return { dirt: i };
+    if (Math.hypot(x - q.x, y - q.y) < Math.max(22, 6 * q.s)) return { dirt: i };
   }
-  const p = obakePos(sc, W, H);
-  return Math.abs(x - p.x) < 12 * s && Math.abs(y - p.y) < 15 * s ? 'obake' : null;
+  const p = obakePos(sc, W, H);   // 小さいので、指で当てやすいよう広めに
+  return Math.abs(x - p.x) < Math.max(26, 12 * p.s) && Math.abs(y - p.y) < Math.max(30, 15 * p.s) ? 'obake' : null;
 }

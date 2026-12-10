@@ -46,26 +46,29 @@ export function drawWorld(g, W, H, L, cam, sky, t) {
   if (sky === 'night') {
     g.fillStyle = '#fff6c8';
     for (let i = 0; i < 40; i++) { const x = (rnd(i) * W * 1.3 - cam * 0.03) % W, y = rnd(i + 99) * hz * 0.8; ell(g, (x + W) % W, y, 0.35 * s, 0.35 * s); g.fill(); }
-    drawIcon(g, 'moon', W * 0.78, hz * 0.25, 12 * s);
-  } else drawIcon(g, 'sun', W * 0.78, sky === 'day' ? hz * 0.25 : hz * 0.7, 13 * s);
+    drawIcon(g, 'moon', W * 0.8, hz * 0.35, 18 * s);
+  } else drawIcon(g, 'sun', W * 0.8, sky === 'day' ? hz * 0.35 : hz * 0.8, 20 * s);
   if (sky !== 'night') {
-    for (let i = 0; i < 4; i++) {
+    for (let i = 0; i < 5; i++) {
       const span = W + 40 * s, x = ((rnd(i) * span + t * s * (0.8 + rnd(i + 7)) - cam * 0.12) % span + span) % span - 20 * s;
-      cloud(g, x, hz * (0.12 + rnd(i + 3) * 0.4), s * (0.8 + rnd(i + 5) * 0.4));
+      cloud(g, x, hz * (0.15 + rnd(i + 3) * 0.5), s * (1.4 + rnd(i + 5) * 0.6));
     }
   }
-  hills(g, W, H, cam, 0.2, hz - 2 * s, 5 * s, 40 * s, '#bfe6ae', '#a9d899', 1);
-  hills(g, W, H, cam, 0.45, hz + 3 * s, 3.5 * s, 26 * s, '#a6dc93', '#90cd7e', 4);
+  hills(g, W, H, cam, 0.15, groundTop - H * 0.06, H * 0.035, W * 0.2, '#c9eab8', '#b5dea3', 1);
+  hills(g, W, H, cam, 0.4, groundTop - H * 0.02, H * 0.02, W * 0.13, '#acdf98', '#97d184', 4);
   // 草地
   solid(g, () => { g.beginPath(); g.rect(-10, groundTop, W + 20, H - groundTop + 10); }, '#b6e59c', '#a4d98a', 0, 1.2);
   g.strokeStyle = '#86c46f'; g.lineWidth = 1.6; g.lineCap = 'round';
-  for (let i = 0; i < 90; i++) {
+  for (let i = 0; i < 260; i++) {
     const x = rnd(i + 200) * worldW - cam, y = groundTop + 3 * s + rnd(i + 300) * (H - groundTop - 4 * s);
     if (x < -10 || x > W + 10) continue;
     g.beginPath(); g.moveTo(x - 1.2 * s, y - 1.5 * s); g.lineTo(x, y); g.lineTo(x + 1.2 * s, y - 1.8 * s); g.stroke();
   }
-  [0.1, 0.88].forEach((p) => { const x = p * worldW - cam; if (x > -30 * s && x < W + 30 * s) tree(g, x, groundTop + 3 * s, s); });
-  for (let i = 0; i < 36; i++) {
+  [0.04, 0.17, 0.36, 0.55, 0.7, 0.86, 0.97].forEach((p, i) => {   // 奥にならぶ木
+    const x = p * worldW - cam, k = s * (0.7 + rnd(i + 900) * 0.5);
+    if (x > -30 * k && x < W + 30 * k) tree(g, x, groundTop + 2 * s, k);
+  });
+  for (let i = 0; i < 120; i++) {
     const x = rnd(i + 500) * worldW - cam, y = groundTop + 4 * s + rnd(i + 600) * (H - groundTop - 7 * s);
     if (x > -10 && x < W + 10) flower(g, x, y, s, i);
   }
