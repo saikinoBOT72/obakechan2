@@ -14,4 +14,15 @@
 ## コード
 | 場所 | 中身 |
 |---|---|
-| `src/render/obake_body.js` | おばけちゃんの素体（止め絵・右向き・ふつう顔） |
+| `index.html` `style.css` `manifest.webmanifest` | 画面のわく・見た目・iPhone アプリ設定 |
+| `src/main.js` | 起動・ループ・タッチとボタンをおせわにつなぐ |
+| `src/core/rules.js` | 調整用の数字（減る速さなど）ぜんぶ |
+| `src/core/state.js` | 状態の作成・時間経過・おせわ（見た目なし） |
+| `src/core/time.js` | 昼夜・空・何日目 |
+| `src/core/store.js` | セーブ／読みこみ（localStorage） |
+| `src/render/obake_body.js` | おばけちゃんの素体（止め絵・表情は目だけ：normal/happy/sleep/sad） |
+| `src/render/style.js` | 色・塗り方の道具（solid など） |
+| `src/render/scene.js` | 場面の組み立て・動き・タッチ判定 |
+| `src/render/room.js` `props.js` `effects.js` `bubble.js` | へや／小物／演出／ふきだし |
+| `src/ui/hud.js` `actions.js` `lines.js` | 上のバー／下のボタン／セリフ |
+| `tools/make_icons.js` | アイコン画像を作る（`node tools/make_icons.js`） |

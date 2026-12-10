@@ -1,15 +1,16 @@
 /* おばけちゃんの素体（見た目だけ）＋基本の赤いしましまマフラー。おばけじゃんぴんぐの Kabe.ghost から取り出したもの。
-   着せ替え・ポーズ・動き・表情の切りかえは入れていない（立って右を向いた、ふつうの顔の止め絵）。canvas 2D だけで動く。
+   着せ替え・ポーズ・動きは入れていない（立って右を向いた止め絵）。表情は目だけ切りかえられる。canvas 2D だけで動く。
 
    使い方：
      drawObake(ctx, 100, 100, 3);        // (x, y) が体のまん中、3 倍の大きさ、右向き
      drawObake(ctx, 100, 100, 3, -1);    // 左向き
+     drawObake(ctx, 100, 100, 3, 1, 'happy');   // 表情：normal / happy / sleep / sad
 
    大きさ 1 のとき：体の幅 約23（手をふくむ）・高さ 約27。頭のてっぺんは y - 12.5、すその山の下は y + 13.6 くらい。
    マフラーのしっぽは体の左うしろ（右を向いているとき）へ、x - 18 くらいまで垂れる。
 
    描く順番（下から）：マフラーのしっぽ → 後ろの手 → 体 → すその内側の影 → 頭の光 → 目 → ほっぺ → 首のマフラー（帯と結び目） → 前の手 */
-function drawObake(g, x, y, scale, face) {
+export function drawObake(g, x, y, scale, face, expr) {
   scale = scale || 1; face = face || 1;
 
   // ---------- 色 ----------
@@ -161,10 +162,17 @@ function drawObake(g, x, y, scale, face) {
   g.beginPath(); g.moveTo(-20, HEM - 1.2); g.quadraticCurveTo(0, HEM - 3, 20, HEM - 1.2); g.lineTo(20, 30); g.lineTo(-20, 30); g.closePath(); g.fill(); g.restore();
   g.fillStyle = 'rgba(255,255,255,0.9)'; ell(-HALF * 0.5, TOP + 4.5, 2.4, 1.3, -0.5); g.fill();   // 頭の光
   g.strokeStyle = LINE; g.lineCap = 'round'; g.lineJoin = 'round'; g.lineWidth = 1.25;   // 目：たての短い線
-  EYES.forEach(function (e) { g.beginPath(); g.moveTo(e[0] + LOOK, e[1] - 1.7); g.lineTo(e[0] + LOOK, e[1] + 1.7); g.stroke(); });
+  EYES.forEach(function (e, i) {
+    var ex = e[0] + LOOK, ey = e[1]; g.beginPath();
+    if (expr === 'happy') { g.moveTo(ex - 1.3, ey + 0.7); g.lineTo(ex, ey - 0.9); g.lineTo(ex + 1.3, ey + 0.7); }   // ^ ^
+    else if (expr === 'sleep') { g.moveTo(ex - 1.3, ey + 0.2); g.quadraticCurveTo(ex, ey + 1.4, ex + 1.3, ey + 0.2); }   // とじた目
+    else if (expr === 'sad') { g.moveTo(ex, ey - 1.1); g.lineTo(ex, ey + 1.3);   // 小さめの目 ＋ 下がりまゆ
+      var d = i === 0 ? 1 : -1; g.moveTo(ex - 1.2 * d, ey - 2.6); g.lineTo(ex + 1.2 * d, ey - 3.4); }
+    else { g.moveTo(ex, ey - 1.7); g.lineTo(ex, ey + 1.7); }
+    g.stroke();
+  });
   g.fillStyle = CHEEK; CHEEKS.forEach(function (c) { ell(c[0], c[1], 1.9, 1.15); g.fill(); });   // ほっぺ
   scarfWrap();                                       // 首のマフラー（帯と結び目）
   hand(HANDS[1]);                                    // 前の手
   g.restore();
 }
-if (typeof module !== 'undefined') module.exports = drawObake;
