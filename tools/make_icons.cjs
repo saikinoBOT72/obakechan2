@@ -1,4 +1,4 @@
-// アイコン画像を作る：node tools/make_icons.js（リポジトリのいちばん上で。Playwright が要る）
+// アイコン画像を作る：node tools/make_icons.cjs（リポジトリのいちばん上で。Playwright が要る）
 const { chromium } = require('playwright');
 const fs = require('fs'), path = require('path');
 (async () => {

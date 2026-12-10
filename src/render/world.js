@@ -1,30 +1,28 @@
-// 原っぱ：空（時間で変わる）・遠くの丘・近くの丘・草地・木と花。
-// cam：画面の左はしがワールドのどこか（px）。遠いものほどゆっくり動く（パララックス）。
+// 原っぱの地面：遠くの丘（小さな木つき）・近くの丘・草地・奥の木・草と花。空は sky.js。
+// 草地の上のものは view.js の遠近法で置く（奥ほど小さく、間がつまる）。
 import { C, ell, solid } from './style.js';
-import { drawIcon } from './icons.js';
+import { blob, rnd } from './sky.js';
+import { projectY } from './view.js';
 
-const SKY = { day: ['#8fd0ff', '#e2f5ff'], evening: ['#ff9f7a', '#ffe3bd'], night: ['#141945', '#3a3f7a'] };
-const rnd = (i) => { const x = Math.sin(i * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };   // いつも同じ乱数
+function hillY(w, y0, amp, wl, seed) { return y0 - amp * (0.6 * Math.sin(w / wl + seed) + 0.4 * Math.sin(w / (wl * 0.43) + seed * 3)); }
 
-function hills(g, W, H, cam, k, y0, amp, wl, fill, shade, seed) {
-  const off = cam * k;
+function hills(g, L, cam, k, y0, amp, wl, fill, shade, seed) {
+  const { W, H } = L, off = cam * k;
   solid(g, () => {
     g.beginPath(); g.moveTo(-10, H + 10);
-    for (let x = -10; x <= W + 16; x += 8) {
-      const w = x + off;
-      g.lineTo(x, y0 - amp * (0.6 * Math.sin(w / wl + seed) + 0.4 * Math.sin(w / (wl * 0.43) + seed * 3)));
-    }
+    for (let x = -10; x <= W + 16; x += 8) g.lineTo(x, hillY(x + off, y0, amp, wl, seed));
     g.lineTo(W + 16, H + 10); g.closePath();
   }, fill, shade, 3, 1.2);
 }
 
-// 丸をいくつか重ねた形（外側だけ縁取りが残る）
-function blob(g, circles, base, shade, off) {
-  solid(g, () => { g.beginPath(); circles.forEach(([x, y, r]) => { g.moveTo(x + r, y); g.arc(x, y, r, 0, Math.PI * 2); }); }, base, shade, off, 1);
-}
-
-function cloud(g, x, y, s) {
-  blob(g, [[x - 5 * s, y, 3.6 * s], [x + s, y - 2 * s, 5 * s], [x + 6.5 * s, y + 0.5 * s, 3.4 * s]], '#ffffff', '#e4ecf8', 2);
+// 遠くの丘の上の小さな木
+function farTrees(g, L, cam, y0, amp, wl, seed) {
+  const { W, s } = L, off = cam * 0.15, gap = W * 0.09;
+  for (let i = Math.floor((off - 20) / gap); i * gap - off < W + 20; i++) {
+    if (rnd(i + 700) < 0.45) continue;
+    const w = i * gap + rnd(i + 800) * gap * 0.6, x = w - off, y = hillY(w, y0, amp, wl, seed) + s;
+    blob(g, [[x, y - 2.2 * s, 2.2 * s], [x + 1.6 * s, y - 1.2 * s, 1.5 * s]], '#a3d391', '#8cc47c', 0.8, 0.6);
+  }
 }
 
 function tree(g, x, y, s) {
@@ -34,42 +32,41 @@ function tree(g, x, y, s) {
 
 function flower(g, x, y, s, i) {
   const col = ['#ffb3c7', '#ffffff', '#ffe27a', '#c9b8ff'][i % 4];
-  g.lineWidth = 1.2; g.strokeStyle = C.LINE; g.fillStyle = col;
+  g.lineWidth = Math.max(0.8, s * 0.6); g.strokeStyle = C.LINE; g.fillStyle = col;
   for (let k = 0; k < 5; k++) { const a = k * Math.PI * 0.4; ell(g, x + Math.cos(a) * 1.1 * s, y + Math.sin(a) * 1.1 * s, 0.9 * s, 0.9 * s); g.fill(); g.stroke(); }
   g.fillStyle = '#ffcf5a'; ell(g, x, y, 0.7 * s, 0.7 * s); g.fill();
 }
 
-export function drawWorld(g, W, H, L, cam, sky, t) {
-  const { s, hz, groundTop, worldW } = L;
-  const gr = g.createLinearGradient(0, 0, 0, hz); gr.addColorStop(0, SKY[sky][0]); gr.addColorStop(1, SKY[sky][1]);
-  g.fillStyle = gr; g.fillRect(0, 0, W, hz + 20 * s);
-  if (sky === 'night') {
-    g.fillStyle = '#fff6c8';
-    for (let i = 0; i < 40; i++) { const x = (rnd(i) * W * 1.3 - cam * 0.03) % W, y = rnd(i + 99) * hz * 0.8; ell(g, (x + W) % W, y, 0.35 * s, 0.35 * s); g.fill(); }
-    drawIcon(g, 'moon', W * 0.8, hz * 0.35, 18 * s);
-  } else drawIcon(g, 'sun', W * 0.8, sky === 'day' ? hz * 0.35 : hz * 0.8, 20 * s);
-  if (sky !== 'night') {
-    for (let i = 0; i < 5; i++) {
-      const span = W + 40 * s, x = ((rnd(i) * span + t * s * (0.8 + rnd(i + 7)) - cam * 0.12) % span + span) % span - 20 * s;
-      cloud(g, x, hz * (0.15 + rnd(i + 3) * 0.5), s * (1.4 + rnd(i + 5) * 0.6));
-    }
+// 草地の上の飾り：y は地平線からの割合（奥ほど密に）
+function decorY(L, i) { return L.groundTop + 3 * L.s + Math.pow(rnd(i), 1.35) * (L.H - L.groundTop); }
+
+export function drawLand(g, L, cam, t) {
+  const { W, H, s, groundTop } = L;
+  hills(g, L, cam, 0.15, groundTop - H * 0.06, H * 0.035, W * 0.2, '#c9eab8', '#b5dea3', 1);
+  farTrees(g, L, cam, groundTop - H * 0.06, H * 0.035, W * 0.2, 1);
+  hills(g, L, cam, 0.4, groundTop - H * 0.02, H * 0.02, W * 0.13, '#acdf98', '#97d184', 4);
+  // 草地（奥はかすんで明るく）
+  const gr = g.createLinearGradient(0, groundTop, 0, H); gr.addColorStop(0, '#c8ecb1'); gr.addColorStop(1, '#a6db8b');
+  g.fillStyle = gr; g.fillRect(0, groundTop, W, H - groundTop);
+  g.strokeStyle = C.LINE; g.lineWidth = 2.4; g.beginPath(); g.moveTo(0, groundTop); g.lineTo(W, groundTop); g.stroke();
+  g.fillStyle = 'rgba(110,180,90,0.10)';   // 草のこいところ
+  for (let i = 0; i < 26; i++) {
+    const p = projectY(L, cam, rnd(i + 100) * 1.3 - 0.15, decorY(L, i + 150));
+    if (p.x > -60 * s && p.x < W + 60 * s) { ell(g, p.x, p.y, 26 * s * p.k, 5 * s * p.k); g.fill(); }
   }
-  hills(g, W, H, cam, 0.15, groundTop - H * 0.06, H * 0.035, W * 0.2, '#c9eab8', '#b5dea3', 1);
-  hills(g, W, H, cam, 0.4, groundTop - H * 0.02, H * 0.02, W * 0.13, '#acdf98', '#97d184', 4);
-  // 草地
-  solid(g, () => { g.beginPath(); g.rect(-10, groundTop, W + 20, H - groundTop + 10); }, '#b6e59c', '#a4d98a', 0, 1.2);
-  g.strokeStyle = '#86c46f'; g.lineWidth = 1.6; g.lineCap = 'round';
-  for (let i = 0; i < 260; i++) {
-    const x = rnd(i + 200) * worldW - cam, y = groundTop + 3 * s + rnd(i + 300) * (H - groundTop - 4 * s);
-    if (x < -10 || x > W + 10) continue;
-    g.beginPath(); g.moveTo(x - 1.2 * s, y - 1.5 * s); g.lineTo(x, y); g.lineTo(x + 1.2 * s, y - 1.8 * s); g.stroke();
-  }
-  [0.04, 0.17, 0.36, 0.55, 0.7, 0.86, 0.97].forEach((p, i) => {   // 奥にならぶ木
-    const x = p * worldW - cam, k = s * (0.7 + rnd(i + 900) * 0.5);
-    if (x > -30 * k && x < W + 30 * k) tree(g, x, groundTop + 2 * s, k);
+  [0.04, 0.17, 0.36, 0.55, 0.7, 0.86, 0.97].forEach((x, i) => {   // 奥にならぶ木
+    const p = projectY(L, cam, x, groundTop + 2 * s), k = s * p.k * (0.9 + rnd(i + 900) * 0.5);
+    if (p.x > -30 * k && p.x < W + 30 * k) tree(g, p.x, p.y, k);
   });
-  for (let i = 0; i < 120; i++) {
-    const x = rnd(i + 500) * worldW - cam, y = groundTop + 4 * s + rnd(i + 600) * (H - groundTop - 7 * s);
-    if (x > -10 && x < W + 10) flower(g, x, y, s, i);
+  g.strokeStyle = '#86c46f'; g.lineCap = 'round';
+  for (let i = 0; i < 320; i++) {
+    const p = projectY(L, cam, rnd(i + 200) * 1.3 - 0.15, decorY(L, i + 300)), k = s * p.k;
+    if (p.x < -10 || p.x > W + 10) continue;
+    g.lineWidth = Math.max(1, 1.1 * k);
+    g.beginPath(); g.moveTo(p.x - 1.2 * k, p.y - 1.5 * k); g.lineTo(p.x, p.y); g.lineTo(p.x + 1.2 * k, p.y - 1.8 * k); g.stroke();
+  }
+  for (let i = 0; i < 150; i++) {
+    const p = projectY(L, cam, rnd(i + 500) * 1.3 - 0.15, decorY(L, i + 600));
+    if (p.x > -10 && p.x < W + 10) flower(g, p.x, p.y, s * p.k * 0.9, i);
   }
 }

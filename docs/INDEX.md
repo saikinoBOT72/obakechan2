@@ -10,6 +10,7 @@
 | `plan/two_players.md` | 2人で育てるしくみ |
 | `plan/tech.md` | 技術・フォルダ構成・セーブ |
 | `plan/questions.md` | まだ決まっていないこと |
+| `plan/polish.md` | P2 前の仕上げ：分析と改善の記録 |
 | `content/adding.md` | Claude が中身（食べ物など）を足す手順とネタバレ防止 |
 
 ## コード
@@ -24,13 +25,20 @@
 | `src/render/obake_body.js` | おばけちゃんの素体（止め絵・表情は目だけ：normal/happy/sleep/squeeze） |
 | `src/render/style.js` | 色・塗り方の道具（solid など） |
 | `src/render/scene.js` | 場面の組み立て・動き・カメラ・タッチ判定 |
+| `src/render/view.js` | 遠近法の座標（ワールド ↔ 画面）・カメラ |
+| `src/render/sky.js` | 空・雲・星と月・夕方/夜の色 |
+| `src/render/behavior.js` | おばけちゃんの気ままな動き・まばたき |
+| `src/render/ambient.js` | ちょうちょ・ほたる・流れ星 |
+| `src/render/markers.js` | 画面外の目印・位置バー・タップの波紋 |
 | `src/render/reactions.js` | おせわの結果 → 反応（動き・表情・ふきだし）の表 |
-| `src/render/world.js` | 原っぱ（空・丘・草・木・花） |
+| `src/render/world.js` | 原っぱ（丘・草・木・花） |
 | `src/render/icons.js` | アイコン（絵文字のかわり。ボタン・ふきだし・演出で共通） |
 | `src/render/props.js` `effects.js` `bubble.js` | 小物（おにぎり・ボール・おちば）／演出／ふきだし |
 | `src/ui/hud.js` `actions.js` | 上のバー／下のボタン |
 | `src/ui/icon_el.js` `pointer.js` | 画面部品のアイコン／タッチ（ドラッグとタップ） |
 | `src/version.js` | 版番号とタイトルに出るひとこと（main に入れるたび上げる） |
 | `src/core/update.js` `sw.js` | アップデート確認・オフライン保存 |
-| `src/ui/title.js` | タイトル画面 |
-| `tools/make_icons.js` | アイコン画像を作る（`node tools/make_icons.js`） |
+| `src/ui/title.js` `title_bg.js` | タイトル画面／その背景（原っぱ・題字） |
+| `src/ui/menu.js` `tips.js` `sound.js` | せってい／はじめてのヒント／効果音（WebAudio で合成） |
+| `tests/core.test.js` | しくみのテスト（`npm test`） |
+| `tools/make_icons.cjs` | アイコン画像を作る（`node tools/make_icons.cjs`） |

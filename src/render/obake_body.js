@@ -5,12 +5,13 @@
      drawObake(ctx, 100, 100, 3);        // (x, y) が体のまん中、3 倍の大きさ、右向き
      drawObake(ctx, 100, 100, 3, -1);    // 左向き
      drawObake(ctx, 100, 100, 3, 1, 'happy');   // 表情：normal / happy（^ ^）/ sleep（とじた目）/ squeeze（> <）
+     drawObake(ctx, 100, 100, 3, 1, 'normal', { t: 秒, sway: 1〜3 });   // マフラーのしっぽをゆらす（sway：歩くと大きく）
 
    大きさ 1 のとき：体の幅 約23（手をふくむ）・高さ 約27。頭のてっぺんは y - 12.5、すその山の下は y + 13.6 くらい。
    マフラーのしっぽは体の左うしろ（右を向いているとき）へ、x - 18 くらいまで垂れる。
 
    描く順番（下から）：マフラーのしっぽ → 後ろの手 → 体 → すその内側の影 → 頭の光 → 目 → ほっぺ → 首のマフラー（帯と結び目） → 前の手 */
-export function drawObake(g, x, y, scale, face, expr) {
+export function drawObake(g, x, y, scale, face, expr, anim) {
   scale = scale || 1; face = face || 1;
 
   // ---------- 色 ----------
@@ -41,7 +42,8 @@ export function drawObake(g, x, y, scale, face, expr) {
     knotX: -9.6, knotY: 0.9, knotR: 2.5,                                                 // 結び目
     tailX: -8.5, tailY: 1.4, len: 0.62, tailW: 3.4, taper: 0.2, back: 0.75, notch: 1.6, stripes: 2 };   // しっぽ：根元・長さ・太さ・先細り・後ろの1本・はしの切れ込み・横じま
   var TAIL = [[-4, -1], [-11, 2], [-15, 8], [-17, 15], [-16, 21]];   // しっぽの道すじ（立っているとき）
-  var T = Math.PI / 5;      // しっぽのゆれを止めた時刻（止め絵の形）
+  var T = anim ? anim.t * 0.5 : Math.PI / 5;   // しっぽのゆれの時刻（anim なしは止め絵の形）
+  var SW = anim && anim.sway || 1, TR = SW - 1;   // ゆれの大きさ・うしろへなびく分
 
   // ---------- 描く道具 ----------
   function ell(cx, cy, rx, ry, rot) { g.beginPath(); g.ellipse(cx, cy, rx, ry, rot || 0, 0, Math.PI * 2); }
@@ -108,7 +110,7 @@ export function drawObake(g, x, y, scale, face, expr) {
   // しっぽ：前の1本（赤・しま）と、後ろの短い1本（影の色）
   function scarfTail() {
     var sx = M.tailX - TAIL[0][0], sy = M.tailY - TAIL[0][1], o = [TAIL[0][0] + sx, TAIL[0][1] + sy];
-    var front = TAIL.map(function (p, i) { return [o[0] + (p[0] + sx - o[0]) * M.len + Math.sin(T * 6 + i * 1.3) * 0.15 * i, o[1] + (p[1] + sy - o[1]) * M.len + Math.cos(T * 6 + i * 1.1) * 0.2 * i]; });
+    var front = TAIL.map(function (p, i) { return [o[0] + (p[0] + sx - o[0]) * M.len + Math.sin(T * 6 + i * 1.3) * 0.15 * i * SW - 0.45 * i * TR, o[1] + (p[1] + sy - o[1]) * M.len + Math.cos(T * 6 + i * 1.1) * 0.2 * i * SW - 0.4 * i * TR]; });
     var back = front.map(function (p, i) { var f = i / (front.length - 1); return [o[0] + (p[0] - o[0]) * M.back + f * 1.2, o[1] + (p[1] - o[1]) * M.back + f * 2.6]; });
     ribbon(back, M.tailW * 0.85, SCARF_SHADE, mix(SCARF_SHADE, '#000000', 0.18), false);
     ribbon(front, M.tailW, SCARF, SCARF_SHADE, true);

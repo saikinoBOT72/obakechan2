@@ -45,6 +45,13 @@ const ICONS = {
     line(g, 1.6, () => { g.moveTo(1.8, 3.5); g.lineTo(1.8, -7); g.quadraticCurveTo(5.5, -5, 4.8, -1.5); });
     solid(g, () => ell(g, -0.6, 4.2, 3, 2.3, -0.4), '#a99bff', '#7f6ee6', 0.6, 0.9);
   },
+  gear: (g) => {
+    solid(g, () => {
+      g.beginPath();
+      for (let i = 0; i < 16; i++) { const a = i * Math.PI / 8 - Math.PI / 16, r = i % 2 ? 5.4 : 7.4; g.lineTo(Math.cos(a) * r, Math.sin(a) * r); g.lineTo(Math.cos(a + Math.PI / 8) * r, Math.sin(a + Math.PI / 8) * r); }
+      g.closePath(); g.moveTo(2.4, 0); g.arc(0, 0, 2.4, 0, Math.PI * 2, true);
+    }, '#c9d3e6', '#9fabc4', 0.6, 0.9);
+  },
   dots: (g) => { g.fillStyle = C.LINE; [-4.5, 0, 4.5].forEach((x) => { ell(g, x, 1, 1.3, 1.3); g.fill(); }); },
   exclaim: (g) => {
     solid(g, () => { g.beginPath(); g.moveTo(-1.8, -7); g.lineTo(1.8, -7); g.lineTo(1, 2.5); g.lineTo(-1, 2.5); g.closePath(); }, '#ff8a7a', '#e5463f', 0.5, 0.8);

@@ -1,0 +1,8 @@
+{
+  "name": "obakechan2",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "TZ=Asia/Tokyo node tests/core.test.js"
+  }
+}

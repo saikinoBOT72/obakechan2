@@ -23,5 +23,6 @@
 ## 作業のしかた
 - **区切りごとに main へマージしてプッシュする**（ユーザー了承済み）。main が GitHub Pages で公開される。
   そのたびに `src/version.js` の `VERSION` を上げる（上げないと iPhone にアップデートが届かない）。
+- しくみ（`src/core/`）を変えたら `npm test` を通す。
 - 計画の変更は `docs/plan/` の該当ファイルだけ直す。
 - 決まっていないことは `docs/plan/questions.md` に書いてユーザーに聞く。

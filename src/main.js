@@ -1,12 +1,15 @@
 // 起動とループ：読みこみ → 時間を進める → 毎フレーム描く。タッチとボタンをおせわにつなぐ。
 import { newState, advance, act, isSad } from './core/state.js';
-import { load, save } from './core/store.js';
-import { createScene, updateScene, drawScene, hitScene, react, showEmote, pan, dirtPos } from './render/scene.js';
+import { load, save, wipe } from './core/store.js';
+import { createScene, updateScene, drawScene, hitScene, react, showEmote, pan, dirtPos, callTo, lookAtObake } from './render/scene.js';
 import { helloEmote } from './render/reactions.js';
 import { createHud } from './ui/hud.js';
 import { createActions } from './ui/actions.js';
 import { bindPointer } from './ui/pointer.js';
 import { showTitle } from './ui/title.js';
+import { createTips } from './ui/tips.js';
+import { openMenu } from './ui/menu.js';
+import { unlock, sfx } from './ui/sound.js';
 import { registerSW } from './core/update.js';
 
 const cv = document.getElementById('cv'), g = cv.getContext('2d');
@@ -20,7 +23,9 @@ function resize() {
 
 const state = load() || newState(Date.now());
 const sc = createScene();
-const hud = createHud(document.getElementById('hud'));
+const $ = (id) => document.getElementById(id), titleEl = $('title'), menuEl = $('menu');
+const hud = createHud($('hud'), () => { sfx('tap'); openMenu(menuEl, { onTitle: title, onReset: () => { wipe(); location.reload(); } }); });
+const tips = createTips($('tip'));
 const bar = createActions(document.getElementById('actions'), (a) => doAct(a));
 
 function refresh() { hud.update(state, Date.now()); bar.update(state); }
@@ -29,24 +34,30 @@ function doAct(a, arg) {
   // きれいにする場所は、消える前に覚えておく
   const spots = a === 'clean' ? (arg == null ? state.dirt : [state.dirt[arg]]).map((d) => dirtPos(d, W, H, sc)) : null;
   const r = act(state, a, Date.now(), 'p1', arg);
-  react(sc, r, W, H, spots);
+  react(sc, r, W, H, spots); sfx(r);
+  if (r === 'pet' || r === 'petMuch') tips.did('pet');
+  if (r === 'clean' && arg != null) tips.did('leaf');
   save(state); refresh();
 }
 
 function hello() {
   advance(state, Date.now());
-  showEmote(sc, helloEmote(state, isSad(state)), 2.6);
+  const e = helloEmote(state, isSad(state));
+  showEmote(sc, e, 2.6); if (e) sfx('hello');
   save(state); refresh();
 }
 
-bindPointer(cv, (dx) => pan(sc, dx, W, H), (x, y) => {
+bindPointer(cv, (dx) => { pan(sc, dx, W, H); tips.did('pan'); }, (x, y) => {
   const h = hitScene(sc, state, x, y, W, H);
-  if (h && h.dirt != null) doAct('clean', h.dirt);
+  if (h === 'marker') { lookAtObake(sc); sfx('tap'); }
+  else if (h && h.dirt != null) doAct('clean', h.dirt);
   else if (h === 'obake') doAct('pet');
+  else if (h && h.ground && !state.sleeping) { callTo(sc, h.ground.x, h.ground.d); sfx('pop'); tips.did('call'); }
 });
+['pointerup', 'click'].forEach((ev) => document.addEventListener(ev, unlock, true));   // iPhone はさわったときに音をめざめさせる
 const TITLE_AFTER = 30 * 60e3;   // これより長く閉じていたら、もどったときタイトルから
 let hiddenAt = 0;
-function title() { showTitle(document.getElementById('title'), hello, () => save(state)); }
+function title() { showTitle(titleEl, hello, () => save(state)); }
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) { hiddenAt = Date.now(); save(state); }
   else if (Date.now() - hiddenAt > TITLE_AFTER) { advance(state, Date.now()); refresh(); title(); }
@@ -62,8 +73,10 @@ function loop(t) {
   if ((tick += dt) >= 1) {                 // 1秒ごとに時間を進める
     tick = 0; advance(state, Date.now()); refresh();
     if ((saveTick += 1) >= 30) { saveTick = 0; save(state); }
+    if (titleEl.hidden && menuEl.hidden) tips.tick(state, 1);
   }
-  updateScene(sc, dt, state, W, H);
+  if (!titleEl.hidden) { requestAnimationFrame(loop); return; }   // タイトルの間は、タイトルの背景だけ動かす
+  updateScene(sc, dt, state, W, H, Date.now());
   drawScene(g, W, H, state, sc, Date.now());
   requestAnimationFrame(loop);
 }

@@ -9,7 +9,15 @@ const clamp = (v) => Math.max(0, Math.min(100, v));
 function add(s, eff) { for (const k in eff) s.stats[k] = clamp(s.stats[k] + eff[k]); }
 
 export function newState(now) {
-  return { v: 1, born: now, last: now, stats: { ...R.start }, sleeping: false, dirt: [], pet: { n: 0, t: 0 }, log: [] };
+  return { v: 1, born: now, last: now, lastAct: now, stats: { ...R.start }, sleeping: false, dirt: [], pet: { n: 0, t: 0 }, log: [] };
+}
+
+// 古いセーブに足りない項目をおぎなう（項目を足したらここも見る）
+export function migrate(s) {
+  const base = newState(s.born || Date.now());
+  for (const k in base) if (s[k] === undefined) s[k] = base[k];
+  for (const k in base.stats) if (typeof s.stats[k] !== 'number') s.stats[k] = base.stats[k];
+  return s;
 }
 
 export function isSad(s) { return STATS.some((k) => s.stats[k] < R.sadBelow); }
@@ -26,6 +34,7 @@ function step(s, t, h) {
   const night = isNight(t), wasNight = isNight(t - 60e3), st = s.stats, d = R.decay;
   if (night && !wasNight) s.sleeping = true;    // 夜になったら眠る
   if (!night && wasNight) s.sleeping = false;   // 朝になったら起きる
+  if (night && !s.sleeping && t - s.lastAct > R.nightAwakeMin * 60e3) s.sleeping = true;   // 夜ふかしは少しだけ
   const low = STATS.filter((k) => k !== 'mood' && st[k] < R.sadBelow).length;
   st.hunger = clamp(st.hunger - d.hunger * h * (s.sleeping ? R.sleepHungerMul : 1));
   st.mood = clamp(st.mood - d.mood * h * (1 + low * R.lowMoodMul) * (s.sleeping ? R.sleepMoodMul : 1));
@@ -73,6 +82,7 @@ export function act(s, a, now, who = 'p1', arg) {
   }
   syncDirt(s);
   if (OK.includes(r)) {
+    s.lastAct = now;
     s.log.push({ t: now, who, act: r });
     if (s.log.length > R.logMax) s.log.splice(0, s.log.length - R.logMax);
   }
