@@ -25,4 +25,7 @@
 | `src/render/scene.js` | 場面の組み立て・動き・タッチ判定 |
 | `src/render/room.js` `props.js` `effects.js` `bubble.js` | へや／小物／演出／ふきだし |
 | `src/ui/hud.js` `actions.js` `lines.js` | 上のバー／下のボタン／セリフ |
+| `src/version.js` | 版番号とタイトルに出るひとこと（main に入れるたび上げる） |
+| `src/core/update.js` `sw.js` | アップデート確認・オフライン保存 |
+| `src/ui/title.js` | タイトル画面 |
 | `tools/make_icons.js` | アイコン画像を作る（`node tools/make_icons.js`） |

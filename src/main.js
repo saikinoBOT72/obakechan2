@@ -5,6 +5,8 @@ import { createScene, updateScene, drawScene, hitScene, react, say, dirtPos } fr
 import { createHud } from './ui/hud.js';
 import { createActions } from './ui/actions.js';
 import { line, helloKey } from './ui/lines.js';
+import { showTitle } from './ui/title.js';
+import { registerSW } from './core/update.js';
 
 const cv = document.getElementById('cv'), g = cv.getContext('2d');
 let W = 0, H = 0;
@@ -43,8 +45,13 @@ cv.addEventListener('pointerdown', (e) => {
   if (h && h.dirt != null) doAct('clean', h.dirt);
   else if (h === 'obake') doAct('pet');
 });
+const TITLE_AFTER = 30 * 60e3;   // これより長く閉じていたら、もどったときタイトルから
+let hiddenAt = 0;
+function title() { showTitle(document.getElementById('title'), hello, () => save(state)); }
 document.addEventListener('visibilitychange', () => {
-  if (document.hidden) save(state); else hello();
+  if (document.hidden) { hiddenAt = Date.now(); save(state); }
+  else if (Date.now() - hiddenAt > TITLE_AFTER) { advance(state, Date.now()); refresh(); title(); }
+  else hello();
 });
 window.addEventListener('pagehide', () => save(state));
 window.addEventListener('resize', resize);
@@ -62,6 +69,8 @@ function loop(t) {
   requestAnimationFrame(loop);
 }
 
+registerSW();
 resize();
-hello();
+advance(state, Date.now()); save(state); refresh();
+title();
 requestAnimationFrame(loop);
