@@ -1,6 +1,6 @@
 // 2D の描き方（「かるい」設定と、WebGL が使えないときの予備）。canvas 2D に毎フレームぜんぶ描く。
 import { drawObake } from './obake_body.js';
-import { drawSky, drawNightLights, tint, glow } from './sky.js';
+import { drawSky, drawNightLights, drawMist, tint, glow } from './sky.js';
 import { drawLand } from './world.js';
 import { drawEmote } from './bubble.js';
 import { drawOnigiri, drawBall, drawLeaf } from './props.js';
@@ -25,11 +25,13 @@ export function drawScene(g, W, H, state, sc, now) {
   const proj = (x, d) => project(L, sc.cam, x, d);
   drawSky(g, L, sc.cam, sky, sc.t);
   drawLand(g, L, sc.cam);
+  if (sky === 'morning') drawMist(g, L);
   const lv = leaves(sc, state, W, H), night = sky === 'night';
   lv.filter((q) => night || q.feet < p.feet).forEach((q) => drawLeaf(g, q.x, q.y, q.s, q.rot));
-  drawBugs(g, sc.amb, proj, L.s, sc.t, sc.y, false, W);
-  if (night) {   // 夜：まわりを暗くしてから、おばけちゃんは自分で光っているように明るく描く
+  if (!night) drawBugs(g, sc.amb, proj, L.s, sc.t, sc.y, false, W);
+  if (night) {   // 夜：まわりを暗くしてから、ほたるとおばけちゃんは自分で光っているように明るく描く
     tint(g, W, H, sky); drawNightLights(g, L, sc.cam, sc.t); drawShootingStar(g, sc.amb, W, L.hz);
+    drawBugs(g, sc.amb, proj, L.s, sc.t, sc.y, false, W);
     glow(g, p.x, p.y - 2 * p.s, 26 * p.s);
     drawObakeAt(g, o);
   } else {

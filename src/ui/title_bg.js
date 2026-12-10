@@ -1,6 +1,6 @@
 // タイトルの背景：いまの時間の原っぱ・題字・ふわふわ浮くおばけちゃん。ゲームと同じ絵で描く。
 import { layout } from '../render/view.js';
-import { drawSky, drawNightLights, tint, glow } from '../render/sky.js';
+import { drawSky, drawNightLights, drawMist, tint, glow } from '../render/sky.js';
 import { drawLand } from '../render/world.js';
 import { drawObake } from '../render/obake_body.js';
 import { C, FONT, ell } from '../render/style.js';
@@ -17,7 +17,7 @@ function logo(g, x, y, size) {
 
 function frame(g, W, H, t) {
   const L = layout(W, H), sky = skyOf(Date.now()), cam = L.worldW / 2, night = sky === 'night';
-  drawSky(g, L, cam, sky, t * 3); drawLand(g, L, cam, t);
+  drawSky(g, L, cam, sky, t * 3); drawLand(g, L, cam, t); if (sky === 'morning') drawMist(g, L);
   const s = Math.min(W / 90, H / 150), x = W / 2, feet = H * 0.58, lift = (Math.sin(t * 1.8) + 1) * 3 * s + 3 * s;
   const blink = t % 4.2 > 4.05, body = () => {
     g.fillStyle = 'rgba(43,34,53,0.15)'; ell(g, x, feet + s * 1.5, 10 * s * (1 - lift / (40 * s)), 2 * s); g.fill();
@@ -25,7 +25,7 @@ function frame(g, W, H, t) {
   };
   if (night) { tint(g, W, H, sky); drawNightLights(g, L, cam, t); glow(g, x, feet - 16 * s, 30 * s); body(); }
   else { body(); tint(g, W, H, sky); }
-  logo(g, W / 2, L.hz * 0.55, Math.min(W * 0.11, 72));
+  logo(g, W / 2, L.hz * 0.46, Math.min(W * 0.11, 72));
 }
 
 // 動かしはじめる。返す関数で止める

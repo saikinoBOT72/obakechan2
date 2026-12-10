@@ -12,10 +12,11 @@ export function isNight(t) {
   return a > b ? (h >= a || h < b) : (h >= a && h < b);
 }
 
-// 窓の空：day / evening / night
+// 窓の空：morning / day / evening / night
 export function skyOf(t) {
   const h = hourOf(t);
-  if (h >= 6 && h < 16.5) return 'day';
+  if (h >= 6 && h < 8) return 'morning';
+  if (h >= 8 && h < 16.5) return 'day';
   if (h >= 16.5 && h < 18.5) return 'evening';
   return 'night';
 }

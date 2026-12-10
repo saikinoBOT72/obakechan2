@@ -1,10 +1,11 @@
 // 場面の「動き」：カメラ・おばけちゃんの位置と気分・反応・演出・タッチ判定。絵は描かない。
 // 描き方は draw2d.js（2D）と src/gl/（WebGL）。座標は view.js（遠近法）。気ままな動きは behavior.js、生きものは ambient.js。
 import { createFx, emit, updateFx } from './effects.js';
-import { createAmbient, updateAmbient, nearButterfly } from './ambient.js';
+import { createAmbient, updateAmbient, nearButterfly, bugScreen, touchBug } from './ambient.js';
 import { createMind, updateMind, isBlinking, goTo } from './behavior.js';
 import { markerPos } from './markers.js';
-import { REACT } from './reactions.js';
+import { REACT, WANT, wantEmote } from './reactions.js';
+import { PROP_S } from './props.js';
 import { layout, project, unproject, clampCam } from './view.js';
 import { isSad } from '../core/state.js';
 import { skyOf } from '../core/time.js';
@@ -19,7 +20,7 @@ export function dirtPos(d, W, H, sc) { const L = layout(W, H), p = project(L, sc
 
 export function createScene() {
   return { t: 0, x: 0.5, y: 0.5, face: 1, cam: null, hold: 0, panAt: -9, anim: null, at: 0, dur: 0, ex: null, emote: null,
-    fx: createFx(), amb: createAmbient(), m: createMind(), zzz: 0, tear: 0, seen: new WeakSet(), falls: new WeakMap(), ready: false };
+    fx: createFx(), amb: createAmbient(), m: createMind(), zzz: 0, tear: 0, want: WANT.first, seen: new WeakSet(), falls: new WeakMap(), ready: false };
 }
 export function showEmote(sc, name, sec = 2.2) { if (name) sc.emote = { name, from: sc.t, until: sc.t + sec }; }
 // 指でずらす（4秒はカメラが追わない）
@@ -28,11 +29,13 @@ export function pan(sc, dx, W, H) { sc.cam = clampCam(layout(W, H), sc.cam - dx)
 // タップした草地へおばけちゃんを呼ぶ／目印をタップしたらカメラを戻す
 export function callTo(sc, x, d) { goTo(sc, Math.max(0.03, Math.min(0.97, x)), d); sc.tap = { x, d, t: sc.t }; sc.hold = 0; }
 export function lookAtObake(sc) { sc.hold = 0; }
+// 生きものをさわる。起きていれば、おばけちゃんもそっちを見る
+export function touch(sc, b, awake) { touchBug(b); if (awake && Math.abs(b.x - sc.x) > 0.004) sc.face = Math.sign(b.x - sc.x); }
 
 // おせわの結果に合わせて反応する。spots：きれいにした場所（画面px）
 export function react(sc, r, W, H, spots) {
   const R = REACT[r]; if (!R) return;
-  sc.hold = 0;   // おせわしたらカメラはおばけちゃんへ戻る
+  sc.hold = 0; sc.want = Math.max(sc.want, WANT.quiet);   // おせわしたらカメラはおばけちゃんへ戻る
   const p = obakePos(sc, W, H), s = p.s, head = p.y - 12 * s;
   const burst = (type, n, x, y) => { for (let i = 0; i < n; i++) emit(sc.fx, type, x + (Math.random() - 0.5) * 8 * s, y, { vy: -30 - Math.random() * 30 }); };
   if (R.anim) { sc.anim = R.anim; sc.at = 0; sc.dur = R.dur; }
@@ -56,6 +59,9 @@ export function updateScene(sc, dt, state, W, H, now) {
   if (state.sleeping) {
     if ((sc.zzz -= dt) <= 0) { sc.zzz = 1.8; emit(sc.fx, 'zzz', p.x + 6 * s * sc.face, p.y - 8 * s, { vx: 6 * sc.face, vy: -12, life: 2.4, size: 0.5 + Math.random() * 0.3 }); }
     return;
+  }
+  if (!sc.anim && !sc.emote && (sc.want -= dt) <= 0) {   // してほしいことを、ときどきふきだしで
+    const [a, b] = WANT.every; sc.want = a + Math.random() * (b - a); showEmote(sc, wantEmote(state), 2.4);
   }
   if (sc.anim === 'eat' && Math.random() < dt * 5) emit(sc.fx, 'crumb', p.x + sc.face * 11 * s, p.y, { vy: -20, size: 0.4 });
   if (isSad(state) && (sc.tear -= dt) <= 0) { sc.tear = 3.5; emit(sc.fx, 'drop', p.x + sc.face * 7 * s, p.y - 3 * s, { vx: sc.face * 10, vy: -10, life: 1, size: 0.45 }); }
@@ -100,8 +106,8 @@ export function leaves(sc, state, W, H) {
 // おばけちゃんの描き方の材料：影・体（ox, 足もとの支点 py, 回転・伸び縮み）・持ち物。2D と WebGL で共通
 export function obakeLook(sc, state, p) {
   const s = p.s, q = pose(sc, state, s), ox = p.x + q.dx, py = p.y - q.lift + 13.6 * s, props = [];
-  if (sc.anim === 'eat') props.push({ kind: 'onigiri', x: ox + sc.face * 13 * s, y: p.y - q.lift + 2 * s, s: s * 0.55 * (1 - q.k * 0.85), rot: 0 });
-  if (sc.anim === 'play') props.push({ kind: 'ball', x: ox + sc.face * 21 * s, y: p.feet - 4 * s - Math.abs(Math.sin(q.k * Math.PI * 3 + 1)) * 14 * s, s: s * 0.6, rot: q.k * 12 });
+  if (sc.anim === 'eat') props.push({ kind: 'onigiri', x: ox + sc.face * 14 * s, y: p.y - q.lift + 2 * s, s: s * PROP_S.onigiri * (1 - q.k * 0.85), rot: 0 });
+  if (sc.anim === 'play') props.push({ kind: 'ball', x: ox + sc.face * 21 * s, y: p.feet - 4 * s - Math.abs(Math.sin(q.k * Math.PI * 3 + 1)) * 14 * s, s: s * PROP_S.ball, rot: q.k * 12 });
   return {
     shadow: { x: p.x, y: p.feet + s * 1.5, rx: 10 * s * Math.max(0.5, 1 - q.lift / (30 * s)), ry: 2 * s },
     ox, py, rot: q.rot, sx: q.sx, sy: q.sy, s, face: sc.face, expr: q.expr,
@@ -119,6 +125,10 @@ export function hitScene(sc, state, x, y, W, H) {
   }
   const p = obakePos(sc, W, H);   // 小さいので、指で当てやすいよう広めに
   if (Math.abs(x - p.x) < Math.max(26, 12 * p.s) && Math.abs(y - p.y) < Math.max(30, 15 * p.s)) return 'obake';
-  const L = layout(W, H);
+  const L = layout(W, H), proj = (u, d) => project(L, sc.cam, u, d);
+  for (const b of sc.amb.bugs) {   // ちょうちょ・ほたる
+    const q = bugScreen(b, proj, L.s, sc.t);
+    if (b.life > 0.5 && Math.hypot(x - q.x, y - q.y) < Math.max(20, 5 * q.k)) return { bug: b };
+  }
   return y > L.groundTop ? { ground: unproject(L, sc.cam, x, y) } : null;
 }

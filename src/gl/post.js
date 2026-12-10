@@ -25,7 +25,7 @@ void main() {
 const COPY = `in vec2 v_uv; out vec4 o; uniform sampler2D u_tex; void main() { o = texture(u_tex, v_uv); }`;
 
 // 時間帯ごとの色の調整：あざやかさ・コントラスト・まわりの暗さ・にじみの強さ
-const GRADE = { day: [1, 1, 0, 1.8], evening: [1.04, 1.02, 0.12, 1.8], night: [1.05, 1.03, 0.3, 1.8] };
+const GRADE = { morning: [1.03, 1.01, 0.06, 1.8], day: [1, 1, 0, 1.8], evening: [1.04, 1.02, 0.12, 1.8], night: [1.05, 1.03, 0.3, 1.8] };
 
 export function createPost(gl) {
   const fin = program(gl, FS_VERT, FINAL), copy = program(gl, FS_VERT, COPY), tri = fullscreen(gl);

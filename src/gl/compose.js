@@ -3,10 +3,11 @@
 import { KMAX, FLAPS } from './atlas.js';
 import { DEPTH } from './light.js';
 import { rgb } from './gl.js';
-import { SKY, SUN, MOON, cloudList } from '../render/sky.js';
+import { SKY, SUN, MOON, MIST, cloudList } from '../render/sky.js';
 import { GROUND } from '../render/world.js';
 import { bugScreen, flap, fireGlow } from '../render/ambient.js';
 import { fxLook } from '../render/effects.js';
+import { PROP_S } from '../render/props.js';
 import { emotePop, EMOTE_R } from '../render/bubble.js';
 import { markerPos, markerBob, posBarLook, tapRingLook } from '../render/markers.js';
 import { project } from '../render/view.js';
@@ -31,6 +32,13 @@ export function skyFront(f) {
   spr.flush();
 }
 
+// 朝もや（丘と草地の上、おばけちゃんより奥）
+export function mist(f) {
+  const { L, shp, sky } = f; if (sky !== 'morning') return;
+  const m = MIST(L), c = (a) => [...m.col.map((v) => v / 255), a];
+  shp.vgrad(0, m.y0, L.W, m.mid - m.y0, c(0), c(m.a)); shp.vgrad(0, m.mid, L.W, m.y1 - m.mid, c(m.a), c(0)); shp.flush();
+}
+
 function leaf(f, q) { f.spr.put(f.A.get('leaf'), q.x, q.y, { s: q.s / (f.L.s * KMAX), rot: q.rot }); }
 function bugs(f, front) {
   const { L, spr, A, sc, t } = f, proj = (x, d) => project(L, f.cam, x, d);
@@ -47,7 +55,7 @@ function obake(f) {
   shp.ellipse(sh.x, sh.y, sh.rx, sh.ry, SHADOW); shp.flush();
   const r = A.obake(o);
   spr.put(A.get('obake'), o.ox, o.py, { sx: o.sx * r, sy: o.sy * r, rot: o.rot, flip: o.face < 0 });
-  for (const q of o.props) spr.put(A.get(q.kind), q.x, q.y, { s: q.s / (S * (q.kind === 'ball' ? 0.6 : 0.55)), rot: q.rot });
+  for (const q of o.props) spr.put(A.get(q.kind), q.x, q.y, { s: q.s / (S * PROP_S[q.kind]), rot: q.rot });
 }
 
 // 場面（光をかける物）：おちば・ちょうちょ・（昼と夕方は）おばけちゃん
@@ -64,6 +72,7 @@ export function lights(f) {
   const { L, lit, sc, p, o, sky, cam, t } = f, k = p.s / L.s;
   const occ = [sc.x * L.worldW, DEPTH / k, (p.feet - (o.py - 13.6 * o.s)) / k, 11 * L.s];
   if (sky === 'evening') { const sun = SUN(L, sky); lit.add(L, cam, { x: sun.x, y: sun.y, halo: 46 * L.s, ha: 0.22, gcol: [1, 0.75, 0.5], R: 0 }); }
+  if (sky === 'morning') { const sun = SUN(L, sky); lit.add(L, cam, { x: sun.x, y: sun.y, halo: 40 * L.s, ha: 0.16, gcol: [1, 0.88, 0.72], R: 0 }); }
   if (sky !== 'night') return occ;
   const m = MOON(L); lit.add(L, cam, { x: m.x, y: m.y, halo: m.glow, ha: 0.35, gcol: [1, 0.94, 0.7], R: 0 });
   const g = f.state.sleeping ? 0.5 + 0.12 * Math.sin(t * 1.2) : 1;   // 寝ている間は光を落とし、寝息に合わせてゆっくり明滅
@@ -73,7 +82,7 @@ export function lights(f) {
   const near = flies.map((b) => [b, Math.abs(b.x - sc.x) * L.worldW + Math.abs(b.y - sc.y) * 300]).sort((a, b) => a[1] - b[1]).slice(0, 2).map((a) => a[0]);
   for (const b of flies) {   // 近い2匹だけ、おばけちゃんの影を落とす
     const q = bugScreen(b, proj, L.s, t), gk = q.k / L.s, gl = fireGlow(b, t) * Math.min(1, b.life);
-    lit.add(L, cam, { x: q.x, y: q.y, halo: 7 * q.k, ha: 0.7 * gl, gcol: [0.94, 1, 0.59],
+    lit.add(L, cam, { x: q.x, y: q.y, halo: 7 * q.k * Math.max(1, gl * 0.75), ha: Math.min(1, 0.7 * gl), gcol: [0.94, 1, 0.59],
       X: b.x * L.worldW, H: b.h * L.s, k: gk, R: 34 * L.s, col: [0.2 * gl, 0.25 * gl, 0.1 * gl], shadow: near.includes(b) && gl > 0.3 });
   }
   return occ;
@@ -94,7 +103,7 @@ export function overlay(f) {
     const proj = (x, d) => project(L, cam, x, d);
     for (const b of sc.amb.bugs) {
       if (b.kind !== 'fly') continue;
-      const q = bugScreen(b, proj, L.s, t); pts.put(q.x, q.y, 0.8 * q.k, (0.4 + 0.6 * fireGlow(b, t)) * Math.min(1, b.life), [1, 1, 0.82]);
+      const q = bugScreen(b, proj, L.s, t); pts.put(q.x, q.y, 0.8 * q.k, Math.min(1, 0.4 + 0.6 * fireGlow(b, t)) * Math.min(1, b.life), [1, 1, 0.82]);
     }
     pts.flush(u);
   }

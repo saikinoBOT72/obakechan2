@@ -6,7 +6,7 @@ import { texture, subUpload } from './gl.js';
 import { drawCloud, cloudScale, CLOUD_N } from '../render/sky.js';
 import { drawIcon } from '../render/icons.js';
 import { drawButterfly, WING } from '../render/ambient.js';
-import { drawLeaf, drawOnigiri, drawBall } from '../render/props.js';
+import { drawLeaf, drawOnigiri, drawBall, PROP_S } from '../render/props.js';
 import { fxShape } from '../render/effects.js';
 import { drawBubbleShape, EMOTE_R } from '../render/bubble.js';
 import { drawBadge } from '../render/markers.js';
@@ -15,7 +15,7 @@ import { drawObake } from '../render/obake_body.js';
 export const KMAX = 1.15;
 export const FLAPS = [0.5, 2 / 3, 5 / 6, 1];   // ちょうちょのはばたき4コマ
 export const FX = ['heart', 'note', 'sparkle', 'zzz', 'crumb', 'drop'];
-export const EMOTES = ['onigiri', 'note', 'dots', 'heart', 'sparkle', 'moon', 'exclaim'];
+export const EMOTES = ['onigiri', 'note', 'dots', 'heart', 'sparkle', 'moon', 'exclaim', 'ball', 'broom'];
 const BS = 1.7;   // ちょうちょの大きさ（虫の大きさ × BS）
 
 // 名前・支点から見た範囲（css px）・描き方（支点が (0,0)）
@@ -29,8 +29,9 @@ function entries(L) {
   const B = S * BS;
   WING.forEach((col, c) => FLAPS.forEach((f, i) => add(`bf${c}_${i}`, -3.2 * B, -2 * B, 3.2 * B, 1.7 * B, (g) => drawButterfly(g, { col }, 0, 0, B, f))));
   add('leaf', -5.4 * S, -2.8 * S, 5.4 * S, 2.8 * S, (g) => drawLeaf(g, 0, 0, S, 0));
-  box('onigiri', 8.6 * S * 0.55, (g) => drawOnigiri(g, 0, 0, S * 0.55));
-  box('ball', 7.2 * S * 0.6, (g) => drawBall(g, 0, 0, S * 0.6, 0));
+  const O = S * PROP_S.onigiri, Bl = S * PROP_S.ball;
+  box('onigiri', 8.6 * O, (g) => drawOnigiri(g, 0, 0, O));
+  box('ball', 7.2 * Bl, (g) => drawBall(g, 0, 0, Bl, 0));
   FX.forEach((n) => box('fx_' + n, 3.4 * u, (g) => fxShape(g, n, u)));
   const er = EMOTE_R * u;
   add('bubble', -er - 3, -2 * er - 3 * u - 3, er + 3, 3, (g) => drawBubbleShape(g, u));

@@ -23,3 +23,12 @@ export function helloEmote(state, sad) {
   if (state.stats.hunger < 30) return 'onigiri';
   return 'heart';
 }
+
+// してほしいこと：足りないものがあると、ときどきふきだしで知らせる（下のボタンと同じアイコン）
+export const WANT = { below: 35, first: 5, every: [20, 32], quiet: 10 };   // これ未満で知らせる・最初・間かく（秒）・おせわの後は待つ
+const WANT_ICON = { hunger: 'onigiri', mood: 'ball', energy: 'moon', clean: 'broom' };
+export function wantEmote(state) {
+  const st = state.stats; let best = null;
+  for (const k in WANT_ICON) if (st[k] < WANT.below && (!best || st[k] < st[best])) best = k;
+  return best && WANT_ICON[best];
+}

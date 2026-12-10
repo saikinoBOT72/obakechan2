@@ -5,7 +5,7 @@ import { C, ell } from './style.js';
 
 export const WING = ['#ffd1dc', '#fff3a0', '#cfe8ff', '#e2d4ff'];
 export const flap = (b, t) => 0.5 + 0.5 * Math.abs(Math.sin(t * 11 + b.ph));          // はばたき（0.5〜1）
-export const fireGlow = (b, t) => 0.35 + 0.65 * Math.max(0, Math.sin(t * 1.7 + b.ph));  // ほたるの光り方（0.35〜1）
+export const fireGlow = (b, t) => Math.max(b.flash || 0, 0.35 + 0.65 * Math.max(0, Math.sin(t * 1.7 + b.ph)));  // ほたるの光り方（0.35〜1。さわると 2 まで光って、もどる）
 // 画面での位置と大きさ。proj(x, d) → { x, y, k }
 export function bugScreen(b, proj, s, t) {
   const p = proj(b.x, b.y), k = p.k * s;
@@ -15,7 +15,8 @@ export function bugScreen(b, proj, s, t) {
 export function createAmbient() { return { bugs: [], shoot: null, shootWait: 15 + Math.random() * 30 }; }
 
 function spawn(kind, i) {
-  return { kind, x: Math.random(), y: Math.random(), h: 6 + Math.random() * 8, ang: Math.random() * 6.28,
+  const h = 6 + Math.random() * 8;
+  return { kind, x: Math.random(), y: Math.random(), h, h0: h, flee: 0, flash: 0, ang: Math.random() * 6.28,
     ph: Math.random() * 6.28, ci: i % WING.length, col: WING[i % WING.length], life: 0 };
 }
 
@@ -26,7 +27,9 @@ export function updateAmbient(a, dt, sky, t) {
   while (n < want) { const b = spawn(kind, a.bugs.length); b.life = 0; a.bugs.push(b); n++; }
   for (const b of a.bugs) {
     if (b.kind === kind) b.life = Math.min(1, b.life + dt);
-    const sp = b.kind === 'bf' ? 1 : 0.35;
+    const sp = (b.kind === 'bf' ? 1 : 0.35) * (b.flee > 0 ? 3.5 : 1);
+    if (b.flee > 0) { b.flee -= dt; b.h += 24 * dt; } else if (b.h > b.h0) b.h = Math.max(b.h0, b.h - 3 * dt);   // 逃げたら、ゆっくり下りてくる
+    if (b.flash > 0) b.flash = Math.max(0, b.flash - dt * 1.1);
     b.ang += (Math.sin(t * 0.7 + b.ph) * 1.6 + Math.sin(t * 1.9 + b.ph * 2)) * dt;
     b.x += Math.cos(b.ang) * 0.012 * sp * dt; b.y += Math.sin(b.ang) * 0.06 * sp * dt;
     if (b.x < 0.02 || b.x > 0.98) { b.ang = Math.PI - b.ang; b.x = Math.max(0.02, Math.min(0.98, b.x)); }
@@ -38,6 +41,9 @@ export function updateAmbient(a, dt, sky, t) {
   }
   if (a.shoot && (a.shoot.age += dt) > 1) a.shoot = null;
 }
+
+// さわると：ちょうちょは高く逃げる、ほたるはぱっと光る
+export function touchBug(b) { if (b.kind === 'bf') b.flee = 1.2; else b.flash = 2; }
 
 // ちょうちょを追いかけたいときの、近くの1匹
 export function nearButterfly(a, x) {
@@ -59,10 +65,10 @@ export function drawButterfly(g, b, x, y, s, f) {
 
 function firefly(g, b, x, y, s, t) {
   const glow = fireGlow(b, t);
-  const r = 7 * s, gr = g.createRadialGradient(x, y, 0, x, y, r);
-  gr.addColorStop(0, `rgba(240,255,150,${0.7 * glow})`); gr.addColorStop(1, 'rgba(240,255,150,0)');
+  const r = 7 * s * Math.max(1, glow * 0.75), gr = g.createRadialGradient(x, y, 0, x, y, r);   // 光ったときは輪も大きく
+  gr.addColorStop(0, `rgba(240,255,150,${Math.min(1, 0.7 * glow)})`); gr.addColorStop(1, 'rgba(240,255,150,0)');
   g.fillStyle = gr; g.fillRect(x - r, y - r, r * 2, r * 2);
-  g.fillStyle = `rgba(255,255,210,${0.4 + 0.6 * glow})`; ell(g, x, y, 0.8 * s, 0.8 * s); g.fill();
+  g.fillStyle = `rgba(255,255,210,${Math.min(1, 0.4 + 0.6 * glow)})`; ell(g, x, y, 0.8 * s, 0.8 * s); g.fill();
 }
 
 // depth より奥（front=false）か手前（front=true）の生きものだけ描く

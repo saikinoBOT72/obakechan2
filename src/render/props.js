@@ -4,6 +4,9 @@ import { C, ell, solid } from './style.js';
 function at(g, x, y, s, fn) { g.save(); g.translate(x, y); g.scale(s, s); fn(); g.restore(); }
 
 // おにぎり（幅 約16）
+// 持ち物の大きさ（おばけちゃんの大きさに対して）。2D と WebGL で共通
+export const PROP_S = { onigiri: 0.75, ball: 0.6 };
+
 export function drawOnigiri(g, x, y, s) {
   at(g, x, y, s, () => {
     const tri = () => {

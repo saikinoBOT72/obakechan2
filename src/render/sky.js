@@ -3,8 +3,8 @@
 import { solid, ell } from './style.js';
 import { drawIcon } from './icons.js';
 
-export const SKY = { day: ['#8fd0ff', '#e2f5ff'], evening: ['#ff9f7a', '#ffe3bd'], night: ['#141945', '#3a3f7a'] };
-export const TINT = { evening: '#ffe2cc', night: '#6b74b8' };   // かけ合わせ（multiply）で色味を残したまま暗くする
+export const SKY = { morning: ['#9ccff2', '#ffe1cf'], day: ['#8fd0ff', '#e2f5ff'], evening: ['#ff9f7a', '#ffe3bd'], night: ['#141945', '#3a3f7a'] };
+export const TINT = { morning: '#fff2ea', evening: '#ffe2cc', night: '#6b74b8' };   // かけ合わせ（multiply）で色味を残したまま暗くする
 export function tint(g, W, H, sky) {
   if (!TINT[sky]) return;
   g.globalCompositeOperation = 'multiply'; g.fillStyle = TINT[sky]; g.fillRect(0, 0, W, H); g.globalCompositeOperation = 'source-over';
@@ -36,7 +36,17 @@ export function cloudList(L, cam, t) {
   }
   return out;
 }
-export const SUN = (L, sky) => ({ x: L.W * 0.8, y: sky === 'day' ? L.hz * 0.3 : L.hz * 0.78, size: 20 * L.s });
+// 太陽：朝は左（東）の低い所から、夕方は右（西）の低い所へ
+export const SUN = (L, sky) => ({ x: L.W * (sky === 'morning' ? 0.2 : 0.8), y: L.hz * (sky === 'day' ? 0.3 : sky === 'morning' ? 0.74 : 0.78), size: 20 * L.s });
+// 朝もや：地平線のあたりを白くかすませる（朝だけ）。mid がいちばん濃い
+export const MIST = (L) => ({ y0: L.hz - 16 * L.s, mid: L.groundTop + 6 * L.s, y1: L.groundTop + (L.H - L.groundTop) * 0.45, a: 0.4, col: [255, 251, 244] });
+export function drawMist(g, L) {
+  const m = MIST(L), c = m.col.join(','), band = (ya, yb, a0, a1) => {
+    const gr = g.createLinearGradient(0, ya, 0, yb); gr.addColorStop(0, `rgba(${c},${a0})`); gr.addColorStop(1, `rgba(${c},${a1})`);
+    g.fillStyle = gr; g.fillRect(0, ya, L.W, yb - ya);
+  };
+  band(m.y0, m.mid, 0, m.a); band(m.mid, m.y1, m.a, 0);
+}
 export const MOON = (L) => ({ x: L.W * 0.8, y: L.hz * 0.35, size: 18 * L.s, glow: 22 * L.s });
 export const STAR_N = 46;
 // 星 i：x0（カメラで少しずれる前）・y・半径・またたきの速さ

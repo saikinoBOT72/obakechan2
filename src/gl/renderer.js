@@ -8,14 +8,14 @@ import { createAtlas } from './atlas.js';
 import { createTiles } from './tiles.js';
 import { createLight } from './light.js';
 import { createPost } from './post.js';
-import { backdrop, skyFront, sceneBody, lights, overlay } from './compose.js';
+import { backdrop, skyFront, mist, sceneBody, lights, overlay } from './compose.js';
 import { layout } from '../render/view.js';
 import { obakePos, obakeLook, leaves } from '../render/scene.js';
 import { TINT } from '../render/sky.js';
 import { skyOf } from '../core/time.js';
 
 const BG = 0.5;   // 背景（空と草地のグラデーション）は半分の解像度
-const AMBIENT = { day: [1, 1, 1], evening: rgb(TINT.evening), night: rgb(TINT.night) };
+const AMBIENT = { morning: rgb(TINT.morning), day: [1, 1, 1], evening: rgb(TINT.evening), night: rgb(TINT.night) };
 
 export function createGL(canvas, onLost) {
   const gl = createContext(canvas); if (!gl) return null;
@@ -49,7 +49,7 @@ export function createGL(canvas, onLost) {
       // 場面
       useTarget(gl, sceneT); post.copy(bgT.tex);
       spr.begin(A, W, H); shp.begin(W, H, rs);
-      skyFront(f); tiles.hills(cam); tiles.ground(cam);
+      skyFront(f); tiles.hills(cam); tiles.ground(cam); mist(f);
       sceneBody(f);
       const t1 = performance.now(), up1 = stat.upMs;
       // 光の地図と仕上げ

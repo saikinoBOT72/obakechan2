@@ -69,3 +69,7 @@ button.dim { opacity: .4; }
 .mn-warn { background: #ffe3df; }
 .mn-close { flex-direction: row; justify-content: center; padding: 8px; font-size: 14px; background: #efe6f5; }
 .mn-ver { font-size: 11px; opacity: .6; }
+/* iPad など大きい画面：タイトルの文字とボタンも少し大きく */
+@media (min-width: 700px) and (min-height: 700px) {
+  .tt-box { zoom: 1.4; }
+}

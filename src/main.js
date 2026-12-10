@@ -1,7 +1,7 @@
 // 起動とループ：読みこみ → 時間を進める → 毎フレーム描く。タッチとボタンをおせわにつなぐ。
 import { newState, advance, act, isSad } from './core/state.js';
 import { load, save, wipe } from './core/store.js';
-import { createScene, updateScene, hitScene, react, showEmote, pan, dirtPos, callTo, lookAtObake } from './render/scene.js';
+import { createScene, updateScene, hitScene, react, showEmote, pan, dirtPos, callTo, lookAtObake, touch } from './render/scene.js';
 import { pickRenderer } from './render/pick.js';
 import { helloEmote } from './render/reactions.js';
 import { createHud } from './ui/hud.js';
@@ -64,6 +64,7 @@ bindPointer(stage, (dx) => { pan(sc, dx, W, H); tips.did('pan'); }, (x, y) => {
   if (h === 'marker') { lookAtObake(sc); sfx('tap'); }
   else if (h && h.dirt != null) doAct('clean', h.dirt);
   else if (h === 'obake') doAct('pet');
+  else if (h && h.bug) { touch(sc, h.bug, !state.sleeping); sfx('tap'); }
   else if (h && h.ground && !state.sleeping) { callTo(sc, h.ground.x, h.ground.d); sfx('pop'); tips.did('call'); }
 });
 ['pointerup', 'click'].forEach((ev) => document.addEventListener(ev, unlock, true));   // iPhone はさわったときに音をめざめさせる
