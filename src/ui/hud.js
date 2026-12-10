@@ -1,13 +1,15 @@
 // 上の表示：名前・何日目・ようす・ステータスのバー
 import { dayCount } from '../core/time.js';
 import { isSad } from '../core/state.js';
+import { iconEl } from './icon_el.js';
 
-const ITEMS = [['hunger', 'おなか', '🍙'], ['mood', 'ごきげん', '💗'], ['energy', 'げんき', '⭐'], ['clean', 'きれい', '✨']];
+const ITEMS = [['hunger', 'おなか', 'onigiri'], ['mood', 'ごきげん', 'heart'], ['energy', 'げんき', 'star'], ['clean', 'きれい', 'sparkle']];
 
 export function createHud(el) {
   el.innerHTML = `<div class="title"><span>おばけちゃん <small class="day"></small></span><span class="tag"></span></div>
-    <div class="bars">${ITEMS.map(([k, name, icon]) =>
-      `<div class="st"><span class="lb">${icon} ${name}</span><div class="bar"><div class="fill" data-k="${k}"></div></div></div>`).join('')}</div>`;
+    <div class="bars">${ITEMS.map(([k, name]) =>
+      `<div class="st"><span class="lb">${name}</span><div class="bar"><div class="fill" data-k="${k}"></div></div></div>`).join('')}</div>`;
+  el.querySelectorAll('.st').forEach((st, i) => st.prepend(iconEl(ITEMS[i][2], 20)));
   const day = el.querySelector('.day'), tag = el.querySelector('.tag');
   const fills = [...el.querySelectorAll('.fill')];
   return {

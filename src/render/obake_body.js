@@ -4,7 +4,7 @@
    使い方：
      drawObake(ctx, 100, 100, 3);        // (x, y) が体のまん中、3 倍の大きさ、右向き
      drawObake(ctx, 100, 100, 3, -1);    // 左向き
-     drawObake(ctx, 100, 100, 3, 1, 'happy');   // 表情：normal / happy / sleep / sad
+     drawObake(ctx, 100, 100, 3, 1, 'happy');   // 表情：normal / happy（^ ^）/ sleep（とじた目）/ squeeze（> <）
 
    大きさ 1 のとき：体の幅 約23（手をふくむ）・高さ 約27。頭のてっぺんは y - 12.5、すその山の下は y + 13.6 くらい。
    マフラーのしっぽは体の左うしろ（右を向いているとき）へ、x - 18 くらいまで垂れる。
@@ -166,8 +166,8 @@ export function drawObake(g, x, y, scale, face, expr) {
     var ex = e[0] + LOOK, ey = e[1]; g.beginPath();
     if (expr === 'happy') { g.moveTo(ex - 1.3, ey + 0.7); g.lineTo(ex, ey - 0.9); g.lineTo(ex + 1.3, ey + 0.7); }   // ^ ^
     else if (expr === 'sleep') { g.moveTo(ex - 1.3, ey + 0.2); g.quadraticCurveTo(ex, ey + 1.4, ex + 1.3, ey + 0.2); }   // とじた目
-    else if (expr === 'sad') { g.moveTo(ex, ey - 1.1); g.lineTo(ex, ey + 1.3);   // 小さめの目 ＋ 下がりまゆ
-      var d = i === 0 ? 1 : -1; g.moveTo(ex - 1.2 * d, ey - 2.6); g.lineTo(ex + 1.2 * d, ey - 3.4); }
+    else if (expr === 'squeeze') { var d = i === 0 ? 1 : -1;   // > <（ぎゅっとつぶった目）
+      g.moveTo(ex - 1.1 * d, ey - 1.3); g.lineTo(ex + 1.0 * d, ey); g.lineTo(ex - 1.1 * d, ey + 1.3); }
     else { g.moveTo(ex, ey - 1.7); g.lineTo(ex, ey + 1.7); }
     g.stroke();
   });

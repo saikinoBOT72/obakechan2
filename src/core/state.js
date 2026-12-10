@@ -17,7 +17,7 @@ export function isSad(s) { return STATS.some((k) => s.stats[k] < R.sadBelow); }
 // きれいさに合わせて、よごれの数をそろえる
 function syncDirt(s) {
   const want = Math.floor((100 - s.stats.clean) / R.dirtPer);
-  while (s.dirt.length < want) s.dirt.push({ x: 0.08 + Math.random() * 0.84, y: Math.random() });
+  while (s.dirt.length < want) s.dirt.push({ x: 0.2 + Math.random() * 0.6, y: Math.random() });
   while (s.dirt.length > want) s.dirt.pop();
 }
 

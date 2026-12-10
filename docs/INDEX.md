@@ -6,6 +6,7 @@
 |---|---|
 | `plan/roadmap.md` | 作る順番（フェーズ） |
 | `plan/game.md` | 遊びの中身：ステータス・おせわ・成長・図鑑 |
+| `plan/garden.md` | 原っぱと庭づくり（家・かざり・はたけ） |
 | `plan/two_players.md` | 2人で育てるしくみ |
 | `plan/tech.md` | 技術・フォルダ構成・セーブ |
 | `plan/questions.md` | まだ決まっていないこと |
@@ -20,11 +21,15 @@
 | `src/core/state.js` | 状態の作成・時間経過・おせわ（見た目なし） |
 | `src/core/time.js` | 昼夜・空・何日目 |
 | `src/core/store.js` | セーブ／読みこみ（localStorage） |
-| `src/render/obake_body.js` | おばけちゃんの素体（止め絵・表情は目だけ：normal/happy/sleep/sad） |
+| `src/render/obake_body.js` | おばけちゃんの素体（止め絵・表情は目だけ：normal/happy/sleep/squeeze） |
 | `src/render/style.js` | 色・塗り方の道具（solid など） |
-| `src/render/scene.js` | 場面の組み立て・動き・タッチ判定 |
-| `src/render/room.js` `props.js` `effects.js` `bubble.js` | へや／小物／演出／ふきだし |
-| `src/ui/hud.js` `actions.js` `lines.js` | 上のバー／下のボタン／セリフ |
+| `src/render/scene.js` | 場面の組み立て・動き・カメラ・タッチ判定 |
+| `src/render/reactions.js` | おせわの結果 → 反応（動き・表情・ふきだし）の表 |
+| `src/render/world.js` | 原っぱ（空・丘・草・木・花） |
+| `src/render/icons.js` | アイコン（絵文字のかわり。ボタン・ふきだし・演出で共通） |
+| `src/render/props.js` `effects.js` `bubble.js` | 小物（おにぎり・ボール・おちば）／演出／ふきだし |
+| `src/ui/hud.js` `actions.js` | 上のバー／下のボタン |
+| `src/ui/icon_el.js` `pointer.js` | 画面部品のアイコン／タッチ（ドラッグとタップ） |
 | `src/version.js` | 版番号とタイトルに出るひとこと（main に入れるたび上げる） |
 | `src/core/update.js` `sw.js` | アップデート確認・オフライン保存 |
 | `src/ui/title.js` | タイトル画面 |

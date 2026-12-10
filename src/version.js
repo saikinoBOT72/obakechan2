@@ -1,4 +1,4 @@
 // 版の番号。main に入れるたびに上げる。タイトルのアップデート確認がこのファイルを読む。
 // NOTE はタイトルに出るひとこと。P6（ひみつ運用）以降は中身に触れない言い方にする。
-export const VERSION = '0.2.0';
-export const NOTE = 'タイトル画面とアップデートができたよ';
+export const VERSION = '0.3.0';
+export const NOTE = 'ひろい原っぱにおひっこし';

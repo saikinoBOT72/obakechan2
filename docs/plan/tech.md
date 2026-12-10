@@ -20,7 +20,8 @@ src/
   render/             描くもの
     obake_body.js     素体（いまは止め絵。P4 で部位ごとに分ける）
     style.js          塗り方の道具（solid など。素体から取り出して共有）
-    room.js           へや
+    world.js          原っぱ
+    icons.js          アイコン（絵文字は使わない）
   ui/                 ボタン・メニュー・図鑑・おみせ画面
 content/              中身（ネタバレ注意。ユーザーは見ない）
   manifest.js         読みこむファイルの一覧

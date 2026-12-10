@@ -1,10 +1,11 @@
 // 起動とループ：読みこみ → 時間を進める → 毎フレーム描く。タッチとボタンをおせわにつなぐ。
 import { newState, advance, act, isSad } from './core/state.js';
 import { load, save } from './core/store.js';
-import { createScene, updateScene, drawScene, hitScene, react, say, dirtPos } from './render/scene.js';
+import { createScene, updateScene, drawScene, hitScene, react, showEmote, pan, dirtPos } from './render/scene.js';
+import { helloEmote } from './render/reactions.js';
 import { createHud } from './ui/hud.js';
 import { createActions } from './ui/actions.js';
-import { line, helloKey } from './ui/lines.js';
+import { bindPointer } from './ui/pointer.js';
 import { showTitle } from './ui/title.js';
 import { registerSW } from './core/update.js';
 
@@ -26,22 +27,20 @@ function refresh() { hud.update(state, Date.now()); bar.update(state); }
 
 function doAct(a, arg) {
   // きれいにする場所は、消える前に覚えておく
-  const spots = a === 'clean' ? (arg == null ? state.dirt : [state.dirt[arg]]).map((d) => dirtPos(d, W, H)) : null;
+  const spots = a === 'clean' ? (arg == null ? state.dirt : [state.dirt[arg]]).map((d) => dirtPos(d, W, H, sc)) : null;
   const r = act(state, a, Date.now(), 'p1', arg);
   react(sc, r, W, H, spots);
-  say(sc, line(r));
   save(state); refresh();
 }
 
 function hello() {
   advance(state, Date.now());
-  say(sc, line(helloKey(state, isSad(state))), 3);
+  showEmote(sc, helloEmote(state, isSad(state)), 2.6);
   save(state); refresh();
 }
 
-cv.addEventListener('pointerdown', (e) => {
-  const r = cv.getBoundingClientRect();
-  const h = hitScene(sc, state, e.clientX - r.left, e.clientY - r.top, W, H);
+bindPointer(cv, (dx) => pan(sc, dx, W, H), (x, y) => {
+  const h = hitScene(sc, state, x, y, W, H);
   if (h && h.dirt != null) doAct('clean', h.dirt);
   else if (h === 'obake') doAct('pet');
 });

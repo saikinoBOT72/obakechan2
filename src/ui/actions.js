@@ -1,9 +1,11 @@
 // 下のボタン。押されたら onAct(名前) を呼ぶ。
-const BUTTONS = [['feed', '🍙', 'ごはん'], ['play', '⚽', 'あそぶ'], ['clean', '🧹', 'おそうじ'], ['sleep', '🌙', 'ねる']];
+import { iconEl, paintIcon } from './icon_el.js';
+
+const BUTTONS = [['feed', 'onigiri', 'ごはん'], ['play', 'ball', 'あそぶ'], ['clean', 'broom', 'おそうじ'], ['sleep', 'moon', 'ねる']];
 
 export function createActions(el, onAct) {
-  el.innerHTML = BUTTONS.map(([a, icon, name]) =>
-    `<button data-a="${a}"><span class="i">${icon}</span><span class="n">${name}</span></button>`).join('');
+  el.innerHTML = BUTTONS.map(([a, , name]) => `<button data-a="${a}"><span class="n">${name}</span></button>`).join('');
+  el.querySelectorAll('button').forEach((b, i) => b.prepend(iconEl(BUTTONS[i][1], 30)));
   el.addEventListener('click', (e) => {
     const b = e.target.closest('button');
     if (b) onAct(b.dataset.a);
@@ -11,7 +13,7 @@ export function createActions(el, onAct) {
   const sleep = el.querySelector('[data-a="sleep"]');
   return {
     update(state) {
-      sleep.querySelector('.i').textContent = state.sleeping ? '☀️' : '🌙';
+      paintIcon(sleep.querySelector('.ic'), state.sleeping ? 'sun' : 'moon');
       sleep.querySelector('.n').textContent = state.sleeping ? 'おこす' : 'ねる';
     },
   };
